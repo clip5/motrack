@@ -18,7 +18,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mot_eval  # noqa: E402
 
-ALGO_NAMES = ('Sort', 'ByteTrack', 'OCSort', 'HybridSort', 'BoTSort', 'DeepSort', 'JDE')
+ALGO_NAMES = ('Sort', 'ByteTrack', 'OCSort', 'HybridSort', 'BoTSort', 'DeepOCSort',
+              'BoostTrack', 'DeepSort', 'JDE')
 
 
 def load_module(build_dir, lib_path=None):

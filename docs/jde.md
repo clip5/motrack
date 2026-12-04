@@ -69,7 +69,19 @@ backbone，一次前向同时输出每框的 `(bbox, score, embedding)`。跟踪
 - 嵌入应为 L2 归一化后的向量（余弦距离假设单位球）；
 - 若特征质量不稳定（如小目标），建议改用 `TrackerType::DeepSort`（有 IoU 兜底）。
 
-## 7. 扩展方向
+## 7. 已知边界
+
+- **只有跟踪侧**：检测 + 嵌入的联合网络由调用方提供，本类只负责关联与生命周期。
+- **没有 `n_init` / `max_iou_distance`**：确认同样靠 `activate()`（第 1 帧）或首次匹配。
+- **没有低分检测回收**：ByteTrack 式二次关联未实现，弱框只会被 `high_thresh` 丢弃。
+- **没有相机运动补偿**：`Tracker::setMotionCompensation()` 对 JDE 是空操作
+  （只有 BoT-Sort / DeepOC-Sort / BoostTrack 消费它）。
+- **兜底轮只覆盖无嵌入配对**：两侧都有嵌入的配对保持外观门控，不会因兜底而放松判据；
+  `DeepSortTracker` 的兜底轮则对所有剩余配对生效。
+- **无嵌入时退化**：调用方不给 `feature` 时融合代价全部被门控成 1.0，
+  关联完全由兜底轮的纯 IoU 承担（`test/run_mot.py --no-feat` 可以看到这一退化）。
+
+## 8. 扩展方向
 
 - **FairMOT / CSTrack**：同为 JDE 家族，嵌入维度与平衡损失不同，跟踪侧逻辑一致，
   直接复用本类即可，只需调用方替换网络；

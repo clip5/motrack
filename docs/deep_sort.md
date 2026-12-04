@@ -1,5 +1,10 @@
 # DeepSORT 设计说明（`src/algos/appearance/deepsort/`）
 
+> 对应实现：`DeepSortTracker`（`DeepSortTracker.h/.cpp`），注册名 `TrackerType::DeepSort`。
+> 原论文：*Simple Online and Realtime Tracking with a Deep Association Metric*
+> （Wojke et al., ICIP 2017），
+> 官方实现 [nwojke/deep_sort](https://github.com/nwojke/deep_sort)。
+
 ## 1. 算法定位
 
 DeepSORT = SORT + 外观关联。检测来自外部分割/检测网络，每个框附一个
@@ -77,3 +82,18 @@ cost = lambda * iou_cost + (1 - lambda) * cosine_cost
 
 - 每帧检测的 `Object::feature` **必须同维度**（如 512）；
 - 完全不带特征的调用可用，但此时等同 SORT + 丢失池。
+
+## 6. 已知边界
+
+- **省略外观网络**：原论文的深度外观模型与训练流程不在本仓库内，嵌入完全由调用方提供。
+- **没有马氏运动门控**：原论文在级联前用马氏距离做运动门控（`gating_lambda`），
+  本实现只用 IoU 代价 + 外观门控（`appearance_thresh`）。
+- **没有 `n_init`**：原论文要求连续命中 `n_init` 次才把轨迹标记为 confirmed；
+  本实现只有「`activate()` 建在第 1 帧」直接确认，其余轨迹靠首次匹配确认
+  （`STrack::update` / `reActivate` 会置 `is_activated_`）。
+- **IoU 兜底轮不区分是否带特征**：级联轮里被外观门控挡掉的配对，会在兜底轮
+  重新按纯 IoU 参与匹配 —— 这与原论文一致，但意味着外观门控只在级联轮内生效。
+  `JDETracker` 的兜底轮则只针对「任一侧无嵌入」的配对，两者行为不同。
+- **级联优先级是硬保证**：第 `age` 轮只放缺失恰好 `age` 帧的轨迹，所以刚见过的
+  轨迹一定先于滑行很久的轨迹认领检测；代价更低的旧轨迹也抢不走
+  （`test/test_algos.cpp::testCascadePriority` 对此做了断言）。

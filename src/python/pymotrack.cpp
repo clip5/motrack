@@ -98,7 +98,9 @@ PYBIND11_MODULE(pymotrack, m)
     .value("DeepSort", motrack::TrackerType::DeepSort)
     .value("JDE", motrack::TrackerType::JDE)
     .value("HybridSort", motrack::TrackerType::HybridSort)
-    .value("BoTSort", motrack::TrackerType::BoTSort);
+    .value("BoTSort", motrack::TrackerType::BoTSort)
+    .value("DeepOCSort", motrack::TrackerType::DeepOCSort)
+    .value("BoostTrack", motrack::TrackerType::BoostTrack);
 
     py::class_<motrack::Affine>(m, "Affine")
         .def(py::init<>())

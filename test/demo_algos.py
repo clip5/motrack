@@ -1,7 +1,7 @@
 """Run YOLO26 + motrack on the bundled demo clip and render IDs/trails.
 
 Usage:
-    python demo_algos.py <Sort|ByteTrack|OCSort|HybridSort|BoTSort> <out.mp4>
+    python demo_algos.py <Sort|ByteTrack|OCSort|HybridSort|BoTSort|DeepOCSort|BoostTrack> <out.mp4>
 
 Must be run from test/ with the pymotrack .so built under ../build-py.
 Use the pytorch28 conda env: PYTHONNOUSERSITE=1 to avoid user-site clashes.
@@ -19,6 +19,8 @@ ALGOS = {
     "OCSort":    mt.TrackerType.OCSort,
     "HybridSort": mt.TrackerType.HybridSort,
     "BoTSort":   mt.TrackerType.BoTSort,
+    "DeepOCSort": mt.TrackerType.DeepOCSort,
+    "BoostTrack": mt.TrackerType.BoostTrack,
 }
 
 def color(tid):

@@ -102,12 +102,22 @@ public:
     // whole Kalman state (position, size and their velocities) after predict().
     void applyAffine(const Affine& affine);
 
+    // Camera-motion compensation for the raw observation history.
+    // applyAffine() only warps the Kalman state; DeepOC-Sort also has to
+    // move the boxes its OCM / OCR terms measure against.
+    void applyAffineToObservations(const Affine& affine);
+
     // ---- appearance (BoT-Sort) ----
     // Exponentially smoothed, L2-normalised embedding. BoT-Sort compares the
     // smoothed track embedding against the detection embedding instead of a
     // gallery minimum. No-op for an empty feature.
     void updateSmoothFeature(const std::vector<float>& feature, float alpha);
     const std::vector<float>& smoothFeature() const { return smooth_feature_; }
+
+    // Kalman state, read-only, for trackers that gate on the predicted
+    // distribution (BoostTrack's Mahalanobis term).
+    const KalmanFilter::StateMean& stateMean() const { return mean_; }
+    const KalmanFilter::StateCov& stateCovariance() const { return covariance_; }
 
 private:
     KalmanFilter kalman_filter_;

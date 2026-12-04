@@ -106,6 +106,143 @@ std::vector<std::vector<float>> calcIouDistance(const std::vector<STrackPtr> &a_
     return cost;
 }
 
+std::vector<std::vector<float>> calcIouSimilarity(const std::vector<STrackPtr> &a_tracks,
+                                                  const std::vector<STrackPtr> &b_tracks)
+{
+    const auto distance = calcIouDistance(a_tracks, b_tracks);
+
+    std::vector<std::vector<float>> similarity(distance.size());
+    for (size_t i = 0; i < distance.size(); ++i)
+    {
+        similarity[i].resize(distance[i].size());
+        for (size_t j = 0; j < distance[i].size(); ++j)
+        {
+            similarity[i][j] = 1.0f - distance[i][j];
+        }
+    }
+    return similarity;
+}
+
+float rectIou(const Rect &a, const Rect &b)
+{
+    const float left   = std::max(a.x, b.x);
+    const float right  = std::min(a.x + a.width,  b.x + b.width);
+    const float top    = std::max(a.y, b.y);
+    const float bottom = std::min(a.y + a.height, b.y + b.height);
+    if (right <= left || bottom <= top)
+    {
+        return 0.0f;
+    }
+
+    const float inter = (right - left) * (bottom - top);
+    return inter / (a.width * a.height + b.width * b.height - inter);
+}
+
+std::vector<std::vector<float>> calcMahalanobisDistance(const std::vector<STrackPtr> &tracks,
+                                                        const std::vector<STrackPtr> &dets)
+{
+    if (tracks.empty() || dets.empty())
+    {
+        return {};
+    }
+
+    std::vector<std::vector<float>> distance(tracks.size(),
+                                             std::vector<float>(dets.size(), 0.0f));
+    for (size_t i = 0; i < tracks.size(); ++i)
+    {
+        const auto &mean = tracks[i]->stateMean();
+        const auto &cov = tracks[i]->stateCovariance();
+        for (size_t j = 0; j < dets.size(); ++j)
+        {
+            const Rect &rect = dets[j]->getObject().rect;
+            const float measurement[4] = { rect.x + rect.width / 2,
+                                           rect.y + rect.height / 2,
+                                           rect.width / rect.height,
+                                           rect.height };
+            float sum = 0.0f;
+            for (int k = 0; k < 4; ++k)
+            {
+                const float diff = measurement[k] - mean[k];
+                // The diagonal can collapse towards zero on a tightly observed
+                // track; a floor keeps the distance finite instead of NaN.
+                sum += diff * diff / std::max(cov(k, k), 1e-6f);
+            }
+            distance[i][j] = sum;
+        }
+    }
+    return distance;
+}
+
+void matchSimilarity(const std::vector<std::vector<float>> &similarity,
+                     const std::vector<std::vector<float>> &shortcut_matrix,
+                     const float &threshold,
+                     std::vector<std::vector<int>> &matches)
+{
+    matches.clear();
+    if (similarity.empty() || similarity[0].empty())
+    {
+        return;
+    }
+
+    std::vector<int> row_count(shortcut_matrix.size(), 0);
+    std::vector<int> col_count(shortcut_matrix.empty() ? 0 : shortcut_matrix[0].size(), 0);
+    for (size_t i = 0; i < shortcut_matrix.size(); ++i)
+    {
+        for (size_t j = 0; j < shortcut_matrix[i].size(); ++j)
+        {
+            if (shortcut_matrix[i][j] > threshold)
+            {
+                ++row_count[i];
+                ++col_count[j];
+            }
+        }
+    }
+
+    bool unique = true;
+    for (const int count : row_count)
+    {
+        unique = unique && count <= 1;
+    }
+    for (const int count : col_count)
+    {
+        unique = unique && count <= 1;
+    }
+
+    if (unique)
+    {
+        for (size_t i = 0; i < shortcut_matrix.size(); ++i)
+        {
+            for (size_t j = 0; j < shortcut_matrix[i].size(); ++j)
+            {
+                if (shortcut_matrix[i][j] > threshold)
+                {
+                    matches.push_back({static_cast<int>(i), static_cast<int>(j)});
+                }
+            }
+        }
+        return;
+    }
+
+    // An unbounded cost limit makes every real pair preferable to the dummy
+    // rows/columns lapjv adds, so the solver returns a full assignment and the
+    // caller's own gate decides what survives.
+    std::vector<std::vector<float>> cost(similarity.size());
+    for (size_t i = 0; i < similarity.size(); ++i)
+    {
+        cost[i].resize(similarity[i].size());
+        for (size_t j = 0; j < similarity[i].size(); ++j)
+        {
+            cost[i][j] = -similarity[i][j];
+        }
+    }
+
+    std::vector<int> a_unmatched, b_unmatched;
+    linearAssignment(cost, static_cast<int>(similarity.size()),
+                     static_cast<int>(similarity[0].size()),
+                     std::numeric_limits<float>::max(),
+                     matches, a_unmatched, b_unmatched);
+}
+
 void removeDuplicateStracks(const std::vector<STrackPtr> &a_stracks,
                             const std::vector<STrackPtr> &b_stracks,
                             std::vector<STrackPtr> &a_res,

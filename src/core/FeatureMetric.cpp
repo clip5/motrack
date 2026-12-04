@@ -92,6 +92,32 @@ std::vector<std::vector<float>> FeatureMetric::smoothCosineDistance(
     return cost;
 }
 
+std::vector<std::vector<float>> FeatureMetric::smoothCosineSimilarity(
+    const std::vector<STrackPtr>& tracks,
+    const std::vector<STrackPtr>& dets)
+{
+    std::vector<std::vector<float>> similarity(tracks.size(),
+                                               std::vector<float>(dets.size(), 0.0f));
+    for (size_t i = 0; i < tracks.size(); ++i)
+    {
+        const auto& track_feature = tracks[i]->smoothFeature();
+        if (track_feature.empty())
+        {
+            continue;
+        }
+        for (size_t j = 0; j < dets.size(); ++j)
+        {
+            const auto& det_feature = dets[j]->getObject().feature;
+            if (det_feature.empty())
+            {
+                continue;
+            }
+            similarity[i][j] = cosine(track_feature, det_feature);
+        }
+    }
+    return similarity;
+}
+
 std::vector<std::vector<float>> FeatureMetric::fuseCost(
     const std::vector<std::vector<float>>& iou_cost,
     const std::vector<std::vector<float>>& appearance_cost,

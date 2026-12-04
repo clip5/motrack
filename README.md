@@ -1,13 +1,18 @@
 <div align="center">
 <h2>motrack</h2>
 
-<p><b>Multi-object tracking in pure C++11 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort in one framework. Zero external fetch, embeddable, cross-compilable.</b></p>
+<p><b>Multi-object tracking in pure C++11 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort / DeepOC-Sort / BoostTrack / DeepSORT / JDE in one framework. Zero external fetch, embeddable, cross-compilable.</b></p>
 
 <p>
   <a href="https://github.com/ifzhang/ByteTrack">ByteTrack</a> ·
   <a href="https://arxiv.org/abs/2203.14366">OC-SORT</a> ·
   <a href="https://arxiv.org/abs/2308.00783">Hybrid-SORT</a> ·
   <a href="https://arxiv.org/abs/2206.14651">BoT-SORT</a> ·
+  <a href="https://arxiv.org/abs/2302.11813">Deep-OC-SORT</a> ·
+  <a href="https://doi.org/10.1007/s00138-024-01531-5">BoostTrack</a> ·
+  <a href="https://arxiv.org/abs/2408.13003">BoostTrack++</a> ·
+  <a href="https://arxiv.org/abs/1703.07402">DeepSORT</a> ·
+  <a href="https://arxiv.org/abs/1909.12605">JDE</a> ·
   Sort ·
   C++11 · CMake · pybind11 bindings · rv1106-ready
 </p>
@@ -27,18 +32,18 @@
 </p>
 </div>
 
-This repository provides a C++ multi-object tracking library (motrack) with pluggable tracking algorithms — **Sort, ByteTrack, OC-Sort, Hybrid-Sort, BoT-Sort** — plus Python bindings and easy cross-compilation.
+This repository provides a C++ multi-object tracking library (motrack) with pluggable tracking algorithms — **Sort, ByteTrack, OC-Sort, Hybrid-Sort, BoT-Sort, DeepOC-Sort, BoostTrack, DeepSort, JDE** — plus Python bindings and easy cross-compilation.
 
 **Highlights**
 
 - 🧩 **Single-header public API** (`Motrack.h`) — one unified `Tracker` facade, pimpl-hidden internals, no Eigen leak into your build.
-- 🔀 **Pluggable algorithms** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort / BoTSort`; one folder per association family under `src/algos/` (design docs under `docs/`).
+- 🔀 **Pluggable algorithms** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort / BoTSort / DeepOCSort / BoostTrack / DeepSort / JDE`; one folder per association family under `src/algos/` (design docs under `docs/`).
 - 🧪 **Tested** — functional tests (ID stability / occlusion / churn) plus stress tests run against every algorithm, including ASan/UBSan passes.
 - 🪶 **C++11 only** — vendored Eigen 3.3.9, nothing fetched at configure time; hermetic cross-compilation.
 - 🐍 **Optional Python bindings** — a pip-installable wheel (`pymotrack`) falls out of a normal CMake build.
 - 🎯 **YOLO demo included** — `test/demo_yolo.py` goes from video/frames/webcam to annotated MP4 + MOT results.
 
-> **Roadmap** — the standalone appearance-based trackers (`TrackerType::DeepSort` / `JDE`, Re-ID embedding association) are **planned but not yet released**: the framework plumbing exists in `src/algos/appearance/`, but they are not the tested, supported algorithms yet. Use `Sort` / `ByteTrack` / `OCSort` / `HybridSort` / `BoTSort` for now.
+> **Appearance trackers need embeddings** — `TrackerType::DeepSort` and `TrackerType::JDE` associate on `Object::feature`. Fill it from your Re-ID head (same dimensionality for every box in a run) or they fall back to their IoU round and behave like a motion-only tracker. Every other algorithm ignores `feature`.
 
 ### Compilation
 To compile the project, follow these steps:
@@ -84,14 +89,17 @@ config.max_age = 30;
 motrack::Tracker ocsort(motrack::TrackerType::OCSort, config);  // occlusion-robust
 ```
 
-BoT-Sort additionally accepts a per-frame camera-motion transform (computed by
-the caller, e.g. OpenCV ECC / ORB matching — motrack stays dependency-free):
+BoT-Sort, DeepOC-Sort and BoostTrack additionally accept a per-frame camera-motion
+transform (computed by the caller, e.g. OpenCV ECC / ORB matching — motrack stays
+dependency-free):
 
 ```cpp
 motrack::Tracker botsort(motrack::TrackerType::BoTSort, config);
 motrack::Affine affine;                 // maps the previous frame to this one
 affine.tx = 12.0f;                      // camera panned 12px to the right
 botsort.setMotionCompensation(affine);  // call before each update(); ignored by other algorithms
+// `tracker.setMotionCompensation(affine)` on a Sort / ByteTrack / OCSort / HybridSort
+// tracker is a no-op.
 auto tracks = botsort.update(objects);
 ```
 
@@ -164,6 +172,10 @@ Common knobs (see `demo_yolo.py --help` for the full list):
 - [ByteTrack](https://github.com/ifzhang/ByteTrack)
 - [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp)
 - [BoT-SORT](https://github.com/NirAharon/BoT-SORT)
+- [Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT)
+- [BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack)
+- [DeepSORT](https://github.com/nwojke/deep_sort)
+- [JDE](https://github.com/Zhongdao/Towards-Realtime-MOT)
 
 ### Citation
 ```bibtex

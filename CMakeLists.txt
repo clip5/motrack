@@ -52,6 +52,8 @@ add_library(${PROJECT_NAME} SHARED
   ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/motion/ocsort/OCSortTracker.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/motion/hybridsort/HybridSortTracker.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/motion/botsort/BoTSortTracker.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/motion/deepocsort/DeepOCSortTracker.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/motion/boosttrack/BoostTrackTracker.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/appearance/deepsort/DeepSortTracker.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/algos/appearance/jde/JDETracker.cpp
   )

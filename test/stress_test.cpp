@@ -1,7 +1,7 @@
 // Stress tests for motrack: exercises the public API under load to surface
 // memory leaks, crashes, and numerical blow-ups (checked by ASan/LSan/UBSan).
-// Every scenario runs against each motion-family algorithm:
-// Sort, ByteTrack, OC-Sort.
+// Every scenario runs against each released algorithm: Sort, ByteTrack,
+// OC-Sort, Hybrid-Sort, BoT-Sort, DeepOC-Sort, BoostTrack, DeepSort, JDE.
 #include "Motrack.h"
 #include <chrono>
 #include <cstdio>
@@ -50,7 +50,7 @@ void addTarget(std::vector<motrack::Object>& objects,
 // and short-lived low-score objects that flicker (New/Removed churn).
 void scenario_longRun(motrack::TrackerType type)
 {
-    std::printf("[1/5] long run: 2000 frames x 120 objects (churn + reappearance)\n");
+    std::printf("[1/6] long run: 2000 frames x 120 objects (churn + reappearance)\n");
     motrack::Tracker tracker(type);
 
     std::mt19937 rng(42);
@@ -111,7 +111,7 @@ void scenario_burst(motrack::TrackerType type)
         ? atoi(getenv("MOTRACK_STRESS_FRAMES")) : 50;
     const int burst_base = getenv("MOTRACK_STRESS_BASE")
         ? atoi(getenv("MOTRACK_STRESS_BASE")) : 1500;
-    std::printf("[2/5] burst: %d frames x %d+ detections\n", burst_frames, burst_base);
+    std::printf("[2/6] burst: %d frames x %d+ detections\n", burst_frames, burst_base);
     motrack::Tracker tracker(type);
 
     std::mt19937 rng(7);
@@ -147,7 +147,7 @@ void scenario_burst(motrack::TrackerType type)
 // pimpl construction/destruction and any static/global state.
 void scenario_churn(motrack::TrackerType type)
 {
-    std::printf("[3/5] churn: 2000 tracker instances x 10 frames\n");
+    std::printf("[3/6] churn: 2000 tracker instances x 10 frames\n");
     std::mt19937 rng(99);
     std::uniform_real_distribution<float> size(5, 100.0f);
     std::uniform_real_distribution<float> prob(0.55f, 0.95f);
@@ -182,7 +182,7 @@ void scenario_churn(motrack::TrackerType type)
 // extreme probabilities — check the guards hold and nothing crashes/NaNs.
 void scenario_degenerate(motrack::TrackerType type)
 {
-    std::printf("[4/5] degenerate inputs: empty/zero/negative/huge boxes\n");
+    std::printf("[4/6] degenerate inputs: empty/zero/negative/huge boxes\n");
     motrack::Tracker tracker(type);
     std::vector<motrack::Object> objects;
     TrackIdCounter counter;
@@ -224,7 +224,7 @@ void scenario_degenerate(motrack::TrackerType type)
 // complete blackout followed by reappearance.
 void scenario_duplicates(motrack::TrackerType type)
 {
-    std::printf("[5/5] duplicates + blackout: 600 frames\n");
+    std::printf("[5/6] duplicates + blackout: 600 frames\n");
     motrack::Tracker tracker(type, motrack::TrackerConfig{});
 
     std::mt19937 rng(5);
@@ -259,6 +259,58 @@ void scenario_duplicates(motrack::TrackerType type)
     std::printf("    peak concurrent tracks: %zu\n", peak);
 }
 
+// ---------- Scenario 6: appearance gallery pressure ----------
+// The only scenario that fills Object::feature, so it is the one that grows
+// every track's gallery up to feature_budget and makes cosineDistance scan the
+// whole gallery for every track/detection pair. Motion-only algorithms simply
+// ignore the embeddings.
+void scenario_gallery(motrack::TrackerType type)
+{
+    std::printf("[6/6] gallery: 300 frames x 60 objects with 32-d embeddings\n");
+    motrack::TrackerConfig cfg;
+    cfg.feature_budget = 100;
+    cfg.max_age = 30;
+    motrack::Tracker tracker(type, cfg);
+
+    std::mt19937 rng(11);
+    std::uniform_real_distribution<float> jitter(-3, 3);
+    std::normal_distribution<float> noise(0.0f, 0.1f);
+
+    const int kObjects = 60;
+    const int kDim = 32;
+    std::vector<std::vector<float>> base(kObjects, std::vector<float>(kDim, 0.0f));
+    for (auto& embedding : base)
+    {
+        for (auto& value : embedding)
+        {
+            value = noise(rng);
+        }
+    }
+
+    std::vector<motrack::Object> objects;
+    objects.reserve(kObjects);
+    TrackIdCounter counter;
+    size_t peak = 0;
+
+    for (int f = 0; f < 300; ++f)
+    {
+        objects.clear();
+        for (int i = 0; i < kObjects; ++i)
+        {
+            std::vector<float> feature(kDim);
+            for (int k = 0; k < kDim; ++k)
+            {
+                feature[k] = base[i][k] + noise(rng);
+            }
+            objects.push_back({ 0.9f, 0,
+                { 30.0f * i + jitter(rng), 40.0f * (i % 8) + jitter(rng), 40, 40 },
+                std::move(feature) });
+        }
+        feedFrame(tracker, objects, counter, peak);
+    }
+    std::printf("    peak concurrent tracks: %zu\n", peak);
+}
+
 } // namespace
 
 int main()
@@ -267,14 +319,17 @@ int main()
 
     const motrack::TrackerType algos[] = {
         motrack::TrackerType::Sort, motrack::TrackerType::ByteTrack, motrack::TrackerType::OCSort,
-        motrack::TrackerType::HybridSort, motrack::TrackerType::BoTSort};
-    const char* names[] = {"sort", "bytetrack", "ocsort", "hybridsort", "botsort"};
+        motrack::TrackerType::HybridSort, motrack::TrackerType::BoTSort,
+        motrack::TrackerType::DeepOCSort, motrack::TrackerType::BoostTrack,
+        motrack::TrackerType::DeepSort, motrack::TrackerType::JDE};
+    const char* names[] = {"sort", "bytetrack", "ocsort", "hybridsort", "botsort",
+                           "deepocsort", "boosttrack", "deepsort", "jde"};
 
     const auto ms = [](Clock::time_point a, Clock::time_point b) {
         return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count();
     };
     long long total = 0;
-    for (size_t a = 0; a < 5; ++a)
+    for (size_t a = 0; a < 9; ++a)
     {
         std::printf("=== algorithm: %s ===\n", names[a]);
         auto t0 = Clock::now();
@@ -288,14 +343,17 @@ int main()
         auto t4 = Clock::now();
         scenario_duplicates(algos[a]);
         auto t5 = Clock::now();
+        scenario_gallery(algos[a]);
+        auto t6 = Clock::now();
 
-        const long long per = ms(t0, t5);
+        const long long per = ms(t0, t6);
         total += per;
         std::printf("  long run: %lld ms | burst: %lld ms | churn: %lld ms | "
-                    "degenerate: %lld ms | duplicates: %lld ms | TOTAL: %lld ms\n",
+                    "degenerate: %lld ms | duplicates: %lld ms | gallery: %lld ms | "
+                    "TOTAL: %lld ms\n",
                     (long long)ms(t0, t1), (long long)ms(t1, t2),
                     (long long)ms(t2, t3), (long long)ms(t3, t4),
-                    (long long)ms(t4, t5), per);
+                    (long long)ms(t4, t5), (long long)ms(t5, t6), per);
     }
     std::printf("\nALL ALGORITHMS TOTAL: %lld ms\n", total);
     std::printf("STRESS OK\n");

@@ -60,7 +60,9 @@ struct Affine
 // IoU), OC-Sort (IoU + observation-centric re-update / momentum), Hybrid-Sort
 // (HMIoU + robust OCM + tracklet confidence modeling, three stages).
 // Motion + optional appearance: BoT-Sort (camera-motion compensation + Re-ID
-// gated IoU in the first stage).
+// gated IoU in the first stage), DeepOC-Sort (OC-Sort's OCM / OCR plus an
+// adaptively weighted Re-ID term), BoostTrack (confidence-guided detection
+// boosting + Mahalanobis / shape / Re-ID similarity fusion).
 // Appearance-based association: DeepSort (cascade matching + Re-ID features),
 // JDE (detection head already emits an embedding per box, joint association).
 enum class TrackerType
@@ -72,6 +74,8 @@ enum class TrackerType
     JDE       = 4,
     HybridSort = 5,
     BoTSort   = 6,
+    DeepOCSort = 7,
+    BoostTrack = 8,
 };
 
 // One configuration struct shared by all algorithms. Each algorithm reads the
@@ -104,9 +108,9 @@ public:
     std::vector<Track> update(const std::vector<Object>& objects);
 
     // Camera-motion compensation for the upcoming update() call: the affine
-    // maps the previous frame's coordinates to the current frame's. Only
-    // BoT-Sort consumes it; every other algorithm ignores it. Cleared after
-    // each update(), so a caller must set it again per frame.
+    // maps the previous frame's coordinates to the current frame's. Consumed
+    // by BoT-Sort, DeepOC-Sort and BoostTrack; every other algorithm ignores
+    // it. Cleared after each update(), so a caller must set it again per frame.
     void setMotionCompensation(const Affine& affine);
 
     TrackerType type() const { return type_; }

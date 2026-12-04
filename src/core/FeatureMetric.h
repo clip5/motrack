@@ -22,6 +22,14 @@ struct FeatureMetric
         const std::vector<STrackPtr>& tracks,
         const std::vector<STrackPtr>& dets);
 
+    // Cosine similarity between each track's smoothed embedding and each raw
+    // detection embedding. DeepOC-SORT and BoostTrack fuse a similarity (not a
+    // distance) into an additive cost, so entries are 0.0 — never 1.0 — when
+    // either side has no embedding.
+    static std::vector<std::vector<float>> smoothCosineSimilarity(
+        const std::vector<STrackPtr>& tracks,
+        const std::vector<STrackPtr>& dets);
+
     // Fuse motion (IoU) and appearance costs:
     // cost = lambda * iou_cost + (1 - lambda) * appearance_cost.
     // Entries with appearance_cost > appearance_thresh are pushed to 1.0

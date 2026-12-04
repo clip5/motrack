@@ -26,6 +26,36 @@ std::vector<STrackPtr> subStracks(const std::vector<STrackPtr> &a_tlist,
 std::vector<std::vector<float>> calcIouDistance(const std::vector<STrackPtr> &a_tracks,
                                                 const std::vector<STrackPtr> &b_tracks);
 
+// IoU similarity (IoU itself, not 1 - IoU) for the trackers that build an
+// additive similarity cost. Pairs with mismatched labels score 0, mirroring
+// calcIouDistance. Returns an empty matrix when either side is empty.
+std::vector<std::vector<float>> calcIouSimilarity(const std::vector<STrackPtr> &a_tracks,
+                                                  const std::vector<STrackPtr> &b_tracks);
+
+// Squared Mahalanobis distance between each track's Kalman state and each
+// detection, using only the diagonal of the state covariance (BoostTrack's
+// approximation). Returns an empty matrix when either side is empty.
+std::vector<std::vector<float>> calcMahalanobisDistance(const std::vector<STrackPtr> &tracks,
+                                                        const std::vector<STrackPtr> &dets);
+
+// IoU between two raw boxes; 0 when they do not overlap. Needed where the
+// boxes are not the stracks' current ones (OC-Sort's OCR round compares the
+// last *observation*, BoostTrack's DUO boost compares detections with each
+// other).
+float rectIou(const Rect &a, const Rect &b);
+
+// OC-Sort / BoostTrack style matching over a similarity matrix: when
+// `shortcut_matrix` has at most one entry above `threshold` per row and per
+// column the pairs are taken directly, otherwise the assignment maximises the
+// total `similarity`. Upstream tests the raw IoU matrix for the shortcut but
+// assigns on the fused cost, which is why the two are separate arguments.
+// Nothing is rejected here — callers apply their own IoU / appearance gate
+// afterwards, like upstream's post-assignment filter.
+void matchSimilarity(const std::vector<std::vector<float>> &similarity,
+                     const std::vector<std::vector<float>> &shortcut_matrix,
+                     const float &threshold,
+                     std::vector<std::vector<int>> &matches);
+
 // If a tracked strack (a) and a lost strack (b) overlap heavily (IoU > 0.85),
 // drop the one with the shorter tracklet history.
 void removeDuplicateStracks(const std::vector<STrackPtr> &a_stracks,

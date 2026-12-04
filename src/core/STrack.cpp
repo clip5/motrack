@@ -329,6 +329,27 @@ void STrack::predictWeakCues()
     weak_cues_.confidence_cov[1][1] = p11 + 1e-4f;
 }
 
+namespace
+{
+Rect warpRect(const Rect& rect, const Affine& affine)
+{
+    const float x1 = affine.a11 * rect.x + affine.a12 * rect.y + affine.tx;
+    const float y1 = affine.a21 * rect.x + affine.a22 * rect.y + affine.ty;
+    const float x2 = affine.a11 * (rect.x + rect.width) + affine.a12 * (rect.y + rect.height) + affine.tx;
+    const float y2 = affine.a21 * (rect.x + rect.width) + affine.a22 * (rect.y + rect.height) + affine.ty;
+    return Rect(x1, y1, x2 - x1, y2 - y1);
+}
+}
+
+void STrack::applyAffineToObservations(const Affine& affine)
+{
+    last_observation_ = warpRect(last_observation_, affine);
+    for (auto& observation : observations_)
+    {
+        observation.object.rect = warpRect(observation.object.rect, affine);
+    }
+}
+
 void STrack::applyAffine(const Affine& affine)
 {
     // BoT-Sort's multi_gmc: the 2x2 linear part acts on every state pair
