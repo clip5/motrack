@@ -3,6 +3,7 @@
 #include "algos/motion/bytetrack/ByteTrackTracker.h"
 #include "algos/motion/sort/SortTracker.h"
 #include "algos/motion/ocsort/OCSortTracker.h"
+#include "algos/motion/hybridsort/HybridSortTracker.h"
 #include "algos/appearance/deepsort/DeepSortTracker.h"
 #include "algos/appearance/jde/JDETracker.h"
 
@@ -21,6 +22,8 @@ std::shared_ptr<BaseTracker> makeImpl(TrackerType type, const TrackerConfig& con
         return std::make_shared<SortTracker>(config);
     case TrackerType::OCSort:
         return std::make_shared<OCSortTracker>(config);
+    case TrackerType::HybridSort:
+        return std::make_shared<HybridSortTracker>(config);
     case TrackerType::DeepSort:
         return std::make_shared<DeepSortTracker>(config);
     case TrackerType::JDE:

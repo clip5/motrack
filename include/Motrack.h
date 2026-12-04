@@ -46,7 +46,8 @@ struct Track
 
 // Supported tracking algorithms.
 // Motion-only association: ByteTrack (two/three-stage IoU), Sort (single-stage
-// IoU), OC-Sort (IoU + observation-centric re-update / momentum).
+// IoU), OC-Sort (IoU + observation-centric re-update / momentum), Hybrid-Sort
+// (HMIoU + robust OCM + tracklet confidence modeling, three stages).
 // Appearance-based association: DeepSort (cascade matching + Re-ID features),
 // JDE (detection head already emits an embedding per box, joint association).
 enum class TrackerType
@@ -56,6 +57,7 @@ enum class TrackerType
     OCSort    = 2,
     DeepSort  = 3,
     JDE       = 4,
+    HybridSort = 5,
 };
 
 // One configuration struct shared by all algorithms. Each algorithm reads the

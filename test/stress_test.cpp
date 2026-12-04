@@ -266,14 +266,15 @@ int main()
     using Clock = std::chrono::steady_clock;
 
     const motrack::TrackerType algos[] = {
-        motrack::TrackerType::Sort, motrack::TrackerType::ByteTrack, motrack::TrackerType::OCSort};
-    const char* names[] = {"sort", "bytetrack", "ocsort"};
+        motrack::TrackerType::Sort, motrack::TrackerType::ByteTrack, motrack::TrackerType::OCSort,
+        motrack::TrackerType::HybridSort};
+    const char* names[] = {"sort", "bytetrack", "ocsort", "hybridsort"};
 
     const auto ms = [](Clock::time_point a, Clock::time_point b) {
         return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count();
     };
     long long total = 0;
-    for (size_t a = 0; a < 3; ++a)
+    for (size_t a = 0; a < 4; ++a)
     {
         std::printf("=== algorithm: %s ===\n", names[a]);
         auto t0 = Clock::now();

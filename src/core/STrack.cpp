@@ -1,6 +1,9 @@
 #include "STrack.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <limits>
 
 namespace motrack
 {
@@ -72,6 +75,9 @@ void STrack::activate(const size_t& frame_id, const size_t& track_id)
 
     last_observation_ = object_.rect;
 
+    weak_cues_ = WeakCues();
+    weak_cues_.last_score = object_.prob;
+
     updateRect();
 
     state_ = STrackState::Tracked;
@@ -84,6 +90,10 @@ void STrack::activate(const size_t& frame_id, const size_t& track_id)
     frame_id_ = frame_id;
     start_frame_id_ = frame_id;
     tracklet_len_ = 0;
+
+    // Seed the history so the second observation already has a previous box to
+    // measure direction from, exactly like Hybrid-Sort's last_observation.
+    recordObservation(object_);
 }
 
 void STrack::reActivate(const STrack &new_track, const size_t &frame_id, const int &new_track_id)
@@ -140,6 +150,7 @@ void STrack::markAsLost()
 {
     state_ = STrackState::Lost;
     hit_streak_ = 0;
+    weak_cues_.has_previous_score = false;
 }
 
 void STrack::markAsRemoved()
@@ -170,6 +181,152 @@ void STrack::recordMomentum(const Rect& observed)
     momentum_x_ = (observed.x + observed.width / 2) - (last_observation_.x + last_observation_.width / 2);
     momentum_y_ = (observed.y + observed.height / 2) - (last_observation_.y + last_observation_.height / 2);
     last_observation_ = observed;
+}
+
+void boxCorners(const Rect& rect, float xs[4], float ys[4])
+{
+    xs[0] = rect.x;                ys[0] = rect.y;
+    xs[1] = rect.x;                ys[1] = rect.y + rect.height;
+    xs[2] = rect.x + rect.width;   ys[2] = rect.y;
+    xs[3] = rect.x + rect.width;   ys[3] = rect.y + rect.height;
+}
+
+namespace
+{
+const size_t kMaxObservations = 32;
+
+void addCornerDirection(float acc[4][2], const Rect& from, const Rect& to)
+{
+    float fx[4], fy[4], tx[4], ty[4];
+    boxCorners(from, fx, fy);
+    boxCorners(to, tx, ty);
+    for (int c = 0; c < 4; ++c)
+    {
+        const float dx = tx[c] - fx[c];
+        const float dy = ty[c] - fy[c];
+        const float norm = std::sqrt(dx * dx + dy * dy) + 1e-6f;
+        acc[c][0] += dx / norm;
+        acc[c][1] += dy / norm;
+    }
+}
+}
+
+void STrack::recordObservation(const Object& observed)
+{
+    Observation obs;
+    obs.frame_id = frame_id_;
+    obs.object = observed;
+    observations_.push_back(obs);
+    while (observations_.size() > kMaxObservations)
+    {
+        observations_.erase(observations_.begin());
+    }
+    last_observation_ = observed.rect;
+}
+
+const Object* STrack::kPreviousObservation(size_t frame_id, unsigned int k) const
+{
+    for (unsigned int dt = k; dt >= 1; --dt)
+    {
+        if (frame_id < dt)
+        {
+            continue;
+        }
+        const size_t target = frame_id - dt;
+        for (auto it = observations_.rbegin(); it != observations_.rend(); ++it)
+        {
+            if (it->frame_id == target)
+            {
+                return &it->object;
+            }
+        }
+    }
+    return observations_.empty() ? nullptr : &observations_.back().object;
+}
+
+void STrack::updateWeakCues(const Object& observed, unsigned int delta_t)
+{
+    float acc[4][2] = {{0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}};
+    bool found = false;
+    for (unsigned int dt = 1; dt <= delta_t; ++dt)
+    {
+        if (frame_id_ < dt)
+        {
+            break;
+        }
+        const size_t target = frame_id_ - dt;
+        for (auto it = observations_.rbegin(); it != observations_.rend(); ++it)
+        {
+            if (it->frame_id == target)
+            {
+                addCornerDirection(acc, it->object.rect, observed.rect);
+                found = true;
+                break;
+            }
+        }
+    }
+    if (!found)
+    {
+        for (auto it = observations_.rbegin(); it != observations_.rend(); ++it)
+        {
+            if (it->frame_id < frame_id_)
+            {
+                addCornerDirection(acc, it->object.rect, observed.rect);
+                found = true;
+                break;
+            }
+        }
+    }
+    for (int c = 0; c < 4; ++c)
+    {
+        weak_cues_.corner_velocity[c][0] = acc[c][0];
+        weak_cues_.corner_velocity[c][1] = acc[c][1];
+    }
+
+    // Tracklet Confidence Modeling: scalar Kalman update with F = [[1,1],[0,1]],
+    // H = [1,0], R = 10.
+    if (!weak_cues_.has_confidence)
+    {
+        weak_cues_.confidence = observed.prob;
+        weak_cues_.confidence_velocity = 0.0f;
+        weak_cues_.has_confidence = true;
+    }
+    else
+    {
+        const float innovation = observed.prob - weak_cues_.confidence;
+        const float s = weak_cues_.confidence_cov[0][0] + 10.0f;
+        const float k0 = weak_cues_.confidence_cov[0][0] / s;
+        const float k1 = weak_cues_.confidence_cov[1][0] / s;
+        weak_cues_.confidence += k0 * innovation;
+        weak_cues_.confidence_velocity += k1 * innovation;
+        const float p00 = weak_cues_.confidence_cov[0][0];
+        const float p01 = weak_cues_.confidence_cov[0][1];
+        const float p11 = weak_cues_.confidence_cov[1][1];
+        weak_cues_.confidence_cov[0][0] = (1.0f - k0) * p00;
+        weak_cues_.confidence_cov[0][1] = (1.0f - k0) * p01;
+        weak_cues_.confidence_cov[1][0] = -k1 * p00 + p01;
+        weak_cues_.confidence_cov[1][1] = -k1 * p01 + p11;
+    }
+
+    weak_cues_.previous_score = weak_cues_.last_score;
+    weak_cues_.last_score = observed.prob;
+    weak_cues_.has_previous_score = true;
+}
+
+void STrack::predictWeakCues()
+{
+    if (!weak_cues_.has_confidence)
+    {
+        return;
+    }
+    weak_cues_.confidence += weak_cues_.confidence_velocity;
+    const float p00 = weak_cues_.confidence_cov[0][0];
+    const float p01 = weak_cues_.confidence_cov[0][1];
+    const float p11 = weak_cues_.confidence_cov[1][1];
+    weak_cues_.confidence_cov[0][0] = p00 + 2.0f * p01 + p11 + 1.0f;
+    weak_cues_.confidence_cov[0][1] = p01 + p11;
+    weak_cues_.confidence_cov[1][0] = p01 + p11;
+    weak_cues_.confidence_cov[1][1] = p11 + 1e-4f;
 }
 
 void STrack::updateRect()

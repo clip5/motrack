@@ -1,4 +1,5 @@
-// Functional tests for the motion-family trackers: Sort, ByteTrack, OC-Sort.
+// Functional tests for the motion-family trackers: Sort, ByteTrack, OC-Sort,
+// Hybrid-Sort.
 //
 // Each scenario feeds synthetic detections with known ground truth and checks
 // per-algorithm invariants:
@@ -186,7 +187,8 @@ void report(const char* name, TrackerType type, const ScenarioResult& r)
 {
     const char* algo = (type == TrackerType::Sort ? "sort"
                       : type == TrackerType::ByteTrack ? "bytetrack"
-                      : "ocsort");
+                      : type == TrackerType::OCSort ? "ocsort"
+                      : "hybridsort");
     std::printf("  [%-9s] %-18s max_concurrent=%zu ids=%zu\n",
                 algo, name, r.max_concurrent, r.ids_seen.size());
 }
@@ -302,7 +304,8 @@ void testInvalidDetections()
 {
     const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = std::numeric_limits<float>::infinity();
-    const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort};
+    const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort,
+                                 TrackerType::HybridSort};
     for (TrackerType type : algos)
     {
         Tracker tracker(type, defaultCfg());
@@ -333,14 +336,16 @@ int main(int argc, char* argv[])
 {
     (void)argc; (void)argv;
 
-    const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort};
+    const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort,
+                                 TrackerType::HybridSort};
 
     std::printf("=== motrack algorithm functional tests ===\n");
     for (TrackerType type : algos)
     {
         std::printf("[%s]\n",
                     type == TrackerType::Sort ? "sort"
-                    : type == TrackerType::ByteTrack ? "bytetrack" : "ocsort");
+                    : type == TrackerType::ByteTrack ? "bytetrack"
+                    : type == TrackerType::OCSort ? "ocsort" : "hybridsort");
         testSingleObject(type);
         testCrossing(type);
         testDropout(type);

@@ -96,7 +96,8 @@ PYBIND11_MODULE(pymotrack, m)
     .value("Sort", motrack::TrackerType::Sort)
     .value("OCSort", motrack::TrackerType::OCSort)
     .value("DeepSort", motrack::TrackerType::DeepSort)
-    .value("JDE", motrack::TrackerType::JDE);
+    .value("JDE", motrack::TrackerType::JDE)
+    .value("HybridSort", motrack::TrackerType::HybridSort);
 
     py::class_<motrack::Tracker>(m, "Tracker")
     .def(py::init<motrack::TrackerType, const motrack::TrackerConfig&>(),

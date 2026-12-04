@@ -61,6 +61,43 @@ public:
     // from it, so it must never be the Kalman prediction/posterior box.
     const Rect& lastObservation() const { return last_observation_; }
 
+    // ---- observation history ----
+    // Matched observations in chronological order, capped at kMaxObservations.
+    // Trackers that measure motion or confidence from raw observations read
+    // them here instead of from the Kalman state.
+    struct Observation
+    {
+        size_t frame_id{};
+        Object object{};
+    };
+
+    void recordObservation(const Object& observed);
+
+    // Observation `k` frames before `frame_id`, falling back to the most recent
+    // earlier one; nullptr when the track has no observation yet. Mirrors
+    // Hybrid-Sort's k_previous_obs.
+    const Object* kPreviousObservation(size_t frame_id, unsigned int k) const;
+
+    // ---- Hybrid-Sort weak cues ----
+    // Robust OCM: velocity direction of each box corner, accumulated over the
+    // last delta_t observations. Tracklet Confidence Modeling: a
+    // constant-velocity filter over the detection confidence.
+    struct WeakCues
+    {
+        float corner_velocity[4][2] = {{0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}};
+        float confidence = 0.0f;
+        float confidence_velocity = 0.0f;
+        float confidence_cov[2][2] = {{10.0f, 0.0f}, {0.0f, 10000.0f}};
+        float last_score = 0.0f;
+        float previous_score = 0.0f;
+        bool has_confidence = false;
+        bool has_previous_score = false;
+    };
+
+    void updateWeakCues(const Object& observed, unsigned int delta_t);
+    void predictWeakCues();
+    const WeakCues& weakCues() const { return weak_cues_; }
+
 private:
     KalmanFilter kalman_filter_;
     KalmanFilter::StateMean mean_;
@@ -76,6 +113,9 @@ private:
 
     Rect last_observation_{};
 
+    std::vector<Observation> observations_;
+    WeakCues weak_cues_;
+
     unsigned int hit_streak_ = 0;
 
     bool is_activated_;
@@ -86,6 +126,11 @@ private:
 
     void updateRect();
 };
+
+// Box corner order used by the Hybrid-Sort velocity cue: top-left, bottom-left,
+// top-right, bottom-right. Writer (STrack::updateWeakCues) and reader (the
+// Hybrid-Sort association cost) must agree on it, so both go through here.
+void boxCorners(const Rect& rect, float xs[4], float ys[4]);
 
 using STrackPtr = std::shared_ptr<STrack>;
 
