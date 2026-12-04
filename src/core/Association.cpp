@@ -2,11 +2,20 @@
 #include "lapjv.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <unordered_set>
 
 namespace motrack {
+
+bool isValidDetection(const Object &object)
+{
+    const Rect &r = object.rect;
+    return std::isfinite(r.x) && std::isfinite(r.y) && std::isfinite(r.width) &&
+           std::isfinite(r.height) && r.width > 0 && r.height > 0 &&
+           std::isfinite(object.prob);
+}
 
 std::vector<STrackPtr> jointStracks(const std::vector<STrackPtr> &a_tlist,
                                     const std::vector<STrackPtr> &b_tlist)
@@ -223,9 +232,9 @@ double execLapjv(const std::vector<std::vector<float>> &cost,
     }
 
     double **cost_ptr;
-    cost_ptr = new double *[sizeof(double *) * n];
+    cost_ptr = new double *[n];
     for (int i = 0; i < n; i++)
-        cost_ptr[i] = new double[sizeof(double) * n];
+        cost_ptr[i] = new double[n];
 
     for (int i = 0; i < n; i++)
     {
@@ -235,8 +244,8 @@ double execLapjv(const std::vector<std::vector<float>> &cost,
         }
     }
 
-    int* x_c = new int[sizeof(int) * n];
-    int *y_c = new int[sizeof(int) * n];
+    int* x_c = new int[n];
+    int *y_c = new int[n];
 
     int ret = lapjv_internal(n, cost_ptr, x_c, y_c);
 

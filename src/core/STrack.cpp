@@ -96,6 +96,7 @@ void STrack::reActivate(const STrack &new_track, const size_t &frame_id, const i
     is_activated_ = true;
     object_.prob = new_track.getObject().prob;
     object_.label = new_track.getObject().label;
+    object_.feature = new_track.getObject().feature;
     if (0 <= new_track_id)
     {
         track_id_ = new_track_id;
@@ -129,6 +130,7 @@ void STrack::update(const STrack &new_track, const size_t &frame_id)
     is_activated_ = true;
     object_.prob = new_track.getObject().prob;
     object_.label = new_track.getObject().label;
+    object_.feature = new_track.getObject().feature;
     frame_id_ = frame_id;
     tracklet_len_++;
     ++hit_streak_;
@@ -151,20 +153,7 @@ void STrack::addFeature(const std::vector<float>& feature, size_t budget)
     {
         return;
     }
-    // Smoothly fuse with the running mean so the gallery representative
-    // adapts instead of storing raw noisy embeddings (DeepSORT-style EMA).
-    if (!feature_gallery_.empty() && feature_gallery_.back().size() == feature.size())
-    {
-        auto &ema = feature_gallery_.back();
-        for (size_t i = 0; i < ema.size(); ++i)
-        {
-            ema[i] = 0.9f * ema[i] + 0.1f * feature[i];
-        }
-    }
-    else
-    {
-        feature_gallery_.push_back(feature);
-    }
+    feature_gallery_.push_back(feature);
     while (feature_gallery_.size() > budget)
     {
         feature_gallery_.erase(feature_gallery_.begin());

@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <set>
 #include <vector>
 
@@ -279,6 +280,55 @@ void testMinHits(TrackerType type)
 
 } // namespace
 
+// ByteTrack only reports confirmed tracks: a track activated after the first
+// frame stays invisible until its first match.
+void testUnconfirmedGate()
+{
+    Tracker tracker(TrackerType::ByteTrack, defaultCfg());
+    for (int f = 0; f < 5; ++f)
+    {
+        tracker.update({});
+    }
+    CHECK(tracker.update({linearObject(100, 100, 5, 0, 50, 50, 0.9f, 0, 0)}).empty(),
+          "a track activated after frame 1 must not be reported yet");
+    const auto tracks = tracker.update({linearObject(105, 100, 5, 0, 50, 50, 0.9f, 0, 1)});
+    CHECK(tracks.size() == 1 && tracks[0].b_activated,
+          "the track must be reported once it has been matched");
+}
+
+// Non-finite detections must never reach the output: they would poison the
+// Kalman state of every track they touch.
+void testInvalidDetections()
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort};
+    for (TrackerType type : algos)
+    {
+        Tracker tracker(type, defaultCfg());
+        bool poisoned = false;
+        for (int f = 0; f < 10; ++f)
+        {
+            const std::vector<Object> objs{
+                linearObject(100, 100, 5, 0, 50, 50, 0.9f, 0, f),
+                Object(0.9f, 0, Rect(nan, 100, 50, 50)),
+                Object(0.9f, 0, Rect(300, 100, inf, 50)),
+                Object(nan, 0, Rect(500, 100, 50, 50)),
+            };
+            for (const auto& t : tracker.update(objs))
+            {
+                const Rect& r = t.object.rect;
+                if (!std::isfinite(r.x) || !std::isfinite(r.y) || !std::isfinite(r.width) ||
+                    !std::isfinite(r.height) || !std::isfinite(t.object.prob))
+                {
+                    poisoned = true;
+                }
+            }
+        }
+        CHECK(!poisoned, "non-finite detections must not reach the output");
+    }
+}
+
 int main(int argc, char* argv[])
 {
     (void)argc; (void)argv;
@@ -302,6 +352,9 @@ int main(int argc, char* argv[])
             testMinHits(type);
         }
     }
+
+    testUnconfirmedGate();
+    testInvalidDetections();
 
     if (g_failures == 0)
     {

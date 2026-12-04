@@ -15,7 +15,7 @@ std::vector<STrackPtr> SortTracker::update(const std::vector<Object>& objects)
     det_stracks.reserve(objects.size());
     for (const auto &object : objects)
     {
-        if (object.rect.width <= 0 || object.rect.height <= 0)
+        if (!isValidDetection(object))
             continue;
         if (object.prob < config_.track_thresh)
             continue;

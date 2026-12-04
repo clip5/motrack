@@ -15,7 +15,7 @@ std::vector<STrackPtr> JDETracker::update(const std::vector<Object>& objects)
     det_stracks.reserve(objects.size());
     for (const auto &object : objects)
     {
-        if (object.rect.width <= 0 || object.rect.height <= 0)
+        if (!isValidDetection(object))
             continue;
         if (object.prob < config_.track_thresh)
             continue;
@@ -177,7 +177,19 @@ std::vector<STrackPtr> JDETracker::update(const std::vector<Object>& objects)
     still_lost = jointStracks(still_lost, current_lost_stracks);
     lost_stracks_ = subStracks(still_lost, removed_stracks);
 
-    return tracked_stracks_;
+    // Only confirmed tracks are reported; a track activated after the first
+    // frame stays internal until its first match.
+    std::vector<STrackPtr> output_stracks;
+    output_stracks.reserve(tracked_stracks_.size());
+    for (const auto &track : tracked_stracks_)
+    {
+        if (track->isActivated())
+        {
+            output_stracks.push_back(track);
+        }
+    }
+
+    return output_stracks;
 }
 
 }

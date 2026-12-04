@@ -8,6 +8,11 @@ using STrackPtr = std::shared_ptr<STrack>;
 
 // Set/matrix helpers shared by all tracking algorithms.
 
+// A detection is usable when its box and score are finite and its extents are
+// positive. NaN/Inf coordinates would poison the Kalman state of every track
+// they touch, and a non-positive extent makes the aspect ratio undefined.
+bool isValidDetection(const Object &object);
+
 // Union by track_id, preserving `a`'s order followed by new tracks from `b`.
 std::vector<STrackPtr> jointStracks(const std::vector<STrackPtr> &a_tlist,
                                     const std::vector<STrackPtr> &b_tlist);
@@ -29,7 +34,7 @@ void removeDuplicateStracks(const std::vector<STrackPtr> &a_stracks,
                             std::vector<STrackPtr> &b_res);
 
 // Hungarian (lapjv) assignment over a cost matrix.
-// Matches whose cost >= thresh are rejected and reported as unmatched.
+// Matches whose cost exceeds thresh are rejected and reported as unmatched.
 void linearAssignment(const std::vector<std::vector<float>> &cost_matrix,
                       const int &cost_matrix_size,
                       const int &cost_matrix_size_size,

@@ -35,10 +35,10 @@ cost = lambda * iou_cost + (1 - lambda) * cosine_cost
 ### 特征库（Gallery）
 
 `STrack::addFeature(feature, feature_budget)`：
-- 首个特征直接入库；
-- 同维度后续特征以 EMA 融合（`0.9*old + 0.1*new`），库大小恒为 1 的滑动代表；
-- `feature_budget` 为上限（本 EMA 实现下实际只保留 1 条，预算参数保留以兼容
-  未来切换为多向量库的实现）。
+- 每次匹配把当帧嵌入**原样入库**（不做 EMA 融合）；
+- 库容量为 `feature_budget`（默认 100），超出时按 FIFO 淘汰最旧的一条；
+- `feature_budget = 0` 时不保留任何嵌入，外观项恒为「极不相似」，关联退化为
+  纯 IoU 兜底轮。
 
 ### IoU 兜底轮
 

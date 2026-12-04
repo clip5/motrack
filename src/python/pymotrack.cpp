@@ -35,9 +35,15 @@ PYBIND11_MODULE(pymotrack, m)
             py::arg("prob") = 0.0,
             py::arg("label") = 0,
             py::arg("rect") = motrack::Rect())
+        .def(py::init<float, unsigned int, const motrack::Rect&, std::vector<float>>(),
+            py::arg("prob") = 0.0,
+            py::arg("label") = 0,
+            py::arg("rect") = motrack::Rect(),
+            py::arg("feature") = std::vector<float>())
 		.def_property("prob",        [](motrack::Object& self){return self.prob;}, [](motrack::Object& self, float nv){self.prob = nv;})
 		.def_property("label",        [](motrack::Object& self){return self.label;}, [](motrack::Object& self, unsigned int nv){self.label = nv;})
         .def_property("rect",    [](motrack::Object& self){return self.rect;}, [](motrack::Object& self, motrack::Rect& nv){self.rect = nv;})
+        .def_property("feature",    [](motrack::Object& self){return self.feature;}, [](motrack::Object& self, std::vector<float> nv){self.feature = std::move(nv);})
         .def("__repr__", [](motrack::Object& object){
             auto str =std::string("\n") + "prob:" + std::to_string(object.prob) + " "
 					 + "label:" + std::to_string(object.label) + " "

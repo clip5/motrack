@@ -16,7 +16,7 @@ std::vector<STrackPtr> DeepSortTracker::update(const std::vector<Object>& object
     det_stracks.reserve(objects.size());
     for (const auto &object : objects)
     {
-        if (object.rect.width <= 0 || object.rect.height <= 0)
+        if (!isValidDetection(object))
             continue;
         if (object.prob < config_.track_thresh)
             continue;
@@ -31,6 +31,8 @@ std::vector<STrackPtr> DeepSortTracker::update(const std::vector<Object>& object
 
     const auto iou_cost = calcIouDistance(strack_pool, det_stracks);
     const auto appearance_cost = FeatureMetric::cosineDistance(strack_pool, det_stracks);
+    const auto fused_cost = FeatureMetric::fuseCost(iou_cost, appearance_cost,
+                                                    config_.lambda_weight, config_.appearance_thresh);
 
     std::vector<STrackPtr> current_tracked_stracks;
     std::vector<STrackPtr> refind_stracks;
@@ -76,9 +78,7 @@ std::vector<STrackPtr> DeepSortTracker::update(const std::vector<Object>& object
         {
             for (size_t b = 0; b < round_dets.size(); ++b)
             {
-                round_cost[a][b] = FeatureMetric::fuseCost(
-                    {iou_cost[round_tracks[a]]}, {appearance_cost[round_tracks[a]]},
-                    config_.lambda_weight, config_.appearance_thresh)[0][round_dets[b]];
+                round_cost[a][b] = fused_cost[round_tracks[a]][round_dets[b]];
             }
         }
 
@@ -204,7 +204,19 @@ std::vector<STrackPtr> DeepSortTracker::update(const std::vector<Object>& object
     still_lost = jointStracks(still_lost, current_lost_stracks);
     lost_stracks_ = subStracks(still_lost, removed_stracks);
 
-    return tracked_stracks_;
+    // Only confirmed tracks are reported; a track activated after the first
+    // frame stays internal until its first match.
+    std::vector<STrackPtr> output_stracks;
+    output_stracks.reserve(tracked_stracks_.size());
+    for (const auto &track : tracked_stracks_)
+    {
+        if (track->isActivated())
+        {
+            output_stracks.push_back(track);
+        }
+    }
+
+    return output_stracks;
 }
 
 }

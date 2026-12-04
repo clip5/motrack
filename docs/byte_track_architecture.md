@@ -95,6 +95,10 @@ struct Track {
 };
 ```
 
+与官方 ByteTrack 一致，`update()` 只返回**已确认**（`isActivated()`）的轨迹：
+第 1 帧激活的轨迹立即可见，其后激活的轨迹要等到第一次被匹配上才上报，
+因此 `b_activated` 在输出中恒为 true。
+
 ### 数据结构关系
 
 ```

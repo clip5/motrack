@@ -47,7 +47,7 @@ backbone，一次前向同时输出每框的 `(bbox, score, embedding)`。跟踪
 
 - `FeatureMetric::cosineDistance`：gallery 最小余弦距离；
 - `FeatureMetric::fuseCost`：λ 混合 + 外观门控；
-- `STrack::addFeature`：EMA 滑动代表，容量 `feature_budget`。
+- `STrack::addFeature`：原始嵌入按 FIFO 入库，容量 `feature_budget`（0 = 关闭外观）。
 
 差异只在**策略编排**（`JDETracker.cpp`）：单轮融合 + 无嵌入配对的 IoU 兜底、置信度门控初始化。
 

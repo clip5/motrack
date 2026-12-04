@@ -71,8 +71,8 @@ struct TrackerConfig
     // ---- appearance / motion-fusion parameters (DeepSort / JDE / OC-Sort) ----
     float appearance_thresh = 0.3f;   // cosine-distance gate for appearance matching
     float lambda_weight     = 0.98f;  // weight mixing motion and appearance costs: cost = lambda*motion + (1-lambda)*appearance
-    unsigned int feature_dim = 512;   // expected Re-ID embedding dimensionality (0 = infer at runtime)
-    unsigned int feature_budget = 100;// max stored embeddings per track (FIFO)
+    unsigned int feature_dim = 512;   // reserved: not read yet, embeddings are compared only against the per-track gallery
+    unsigned int feature_budget = 100;// max stored embeddings per track (FIFO, oldest dropped); 0 disables appearance matching
 };
 
 class BaseTracker;

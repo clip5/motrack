@@ -19,7 +19,7 @@ std::vector<STrackPtr> ByteTrackTracker::update(const std::vector<Object>& objec
 
     for (const auto &object : objects)
     {
-        if(object.rect.width <= 0 || object.rect.height <= 0)
+        if (!isValidDetection(object))
             continue;
         const auto strack = std::make_shared<STrack>(object);
         if (object.prob >= config_.track_thresh)
@@ -218,11 +218,16 @@ std::vector<STrackPtr> ByteTrackTracker::update(const std::vector<Object>& objec
     tracked_stracks_ = std::move(tracked_stracks_out);
     lost_stracks_    = std::move(lost_stracks_out);
 
+    // Official ByteTrack only reports confirmed tracks; a track activated
+    // after the first frame stays internal until its first match.
     std::vector<STrackPtr> output_stracks;
     output_stracks.reserve(tracked_stracks_.size());
     for (const auto &track : tracked_stracks_)
     {
-        output_stracks.push_back(track);
+        if (track->isActivated())
+        {
+            output_stracks.push_back(track);
+        }
     }
 
     return output_stracks;
