@@ -45,11 +45,16 @@ public:
     void addFeature(const std::vector<float>& feature, size_t budget);
     const std::vector<std::vector<float>>& features() const;
 
-    // Observed motion direction (center delta of the last matched update),
-    // used by OC-Sort's observation-centric momentum term.
+    // Observed motion direction between the last two matched observations,
+    // used by OC-Sort's observation-centric momentum term. Feed it the raw
+    // detection rect after update()/reActivate().
     void recordMomentum(const Rect& observed);
     float momentumX() const { return momentum_x_; }
     float momentumY() const { return momentum_y_; }
+
+    // Most recent matched observation. Both momentum directions are measured
+    // from it, so it must never be the Kalman prediction/posterior box.
+    const Rect& lastObservation() const { return last_observation_; }
 
 private:
     KalmanFilter kalman_filter_;
@@ -63,6 +68,8 @@ private:
 
     float momentum_x_ = 0.0f;
     float momentum_y_ = 0.0f;
+
+    Rect last_observation_{};
 
     bool is_activated_;
     size_t track_id_;

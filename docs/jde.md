@@ -17,11 +17,11 @@ backbone，一次前向同时输出每框的 `(bbox, score, embedding)`。跟踪
 
 | 维度 | DeepSort | JDE（本实现） |
 |---|---|---|
-| 关联轮数 | 级联多轮 + IoU 兜底 | **单轮融合** |
+| 关联轮数 | 级联多轮 + IoU 兜底 | **单轮融合** + 仅针对「无嵌入配对」的 IoU 兜底 |
 | 代价 | λ·运动 + (1−λ)·外观，按新鲜度分轮 | 同公式，一次全池求解 |
 | 新轨迹初始化 | 无置信度门控 | **high_thresh 门控**（JDE 无低分回收，弱框直接丢弃） |
 | 嵌入来源 | 独立 ReID 网络（后处理） | 检测头自带（同网联合） |
-| 延迟 | 较高（多轮匈牙利） | 低（单轮） |
+| 延迟 | 较高（多轮匈牙利） | 低（单轮；兜底轮仅在存在无嵌入配对时才会触发） |
 | 对嵌入质量的要求 | 可容忍较弱特征（有兜底） | 依赖较强判别性特征 |
 
 ## 3. 每帧流程
@@ -33,10 +33,12 @@ backbone，一次前向同时输出每框的 `(bbox, score, embedding)`。跟踪
      cost = λ·iou + (1−λ)·cos, cos > appearance_thresh 的配对置 1 门控
 4. linearAssignment 单轮匈牙利 (match_thresh)
 5. 匹配对: Tracked→update / Lost→reActivate, 并 addFeature 入库
-6. 未匹配 Tracked → markAsLost()
-7. 未匹配检测: prob >= high_thresh 才 activate() 建新轨迹
-8. 丢失 > max_age → markAsRemoved
-9. 返回 tracked 集合
+6. 兜底轮: 对第 4 步未匹配的配对，若**任一侧没有嵌入**则改用纯 IoU 再解一次;
+     两侧都有嵌入的配对保持门控（置 1），不因兜底而放松外观判据
+7. 未匹配 Tracked → markAsLost()
+8. 未匹配检测: prob >= high_thresh 才 activate() 建新轨迹
+9. 丢失 > max_age → markAsRemoved
+10. 返回 tracked 集合
 ```
 
 ## 4. 融合代价与特征库
@@ -47,7 +49,7 @@ backbone，一次前向同时输出每框的 `(bbox, score, embedding)`。跟踪
 - `FeatureMetric::fuseCost`：λ 混合 + 外观门控；
 - `STrack::addFeature`：EMA 滑动代表，容量 `feature_budget`。
 
-差异只在**策略编排**（`JDETracker.cpp`）：单轮、无兜底、置信度门控初始化。
+差异只在**策略编排**（`JDETracker.cpp`）：单轮融合 + 无嵌入配对的 IoU 兜底、置信度门控初始化。
 
 ## 5. 配置项
 

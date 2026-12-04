@@ -18,13 +18,17 @@ namespace motrack
 //      (JDE associates in one pass, unlike DeepSORT's cascade - the joint
 //      embedding is trained to be discriminative enough that a single
 //      round suffices.)
-//   3. New tracks are seeded only from detections above high_thresh
+//   3. Pairs left unmatched whose track or detection carries no embedding are
+//      re-associated by IoU alone; the fused cost cannot judge them because a
+//      missing embedding is indistinguishable from a maximally dissimilar one.
+//   4. New tracks are seeded only from detections above high_thresh
 //      (JDE's confidence-aware track initialization, ByteTrack-style).
-//   4. Lost tracks retire after max_age.
+//   5. Lost tracks retire after max_age.
 //
-// Difference vs DeepSortTracker: no cascade ladder, no IoU-only fallback
-// round, confidence-gated initialization. Lower latency, relies on stronger
-// embeddings.
+// Difference vs DeepSortTracker: no cascade ladder, and the IoU fallback only
+// covers feature-less pairs (DeepSORT's covers every leftover pair, which
+// relaxes its appearance gate). Confidence-gated initialization. Lower
+// latency, relies on stronger embeddings.
 class JDETracker : public BaseTracker
 {
 public:

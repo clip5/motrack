@@ -10,38 +10,29 @@ namespace motrack
 namespace
 {
 
-// Observation-Centric Momentum: penalize candidate pairs where the
-// track->detection direction disagrees with the track's recent motion
-// direction (angle between the two vectors, in [0, 1] normalized cost).
+// Observation-Centric Momentum: penalize candidate pairs where the direction
+// from the track's last observation to the candidate detection disagrees with
+// the direction between the track's last two observations. Cost is the angle
+// between the two vectors mapped to [0, 1], 0 = same direction.
 float momentumCost(const STrackPtr& track, const STrackPtr& det)
 {
-    const Object& cur = track->getObject();
-    const Object& cand = det->getObject();
+    const Rect& base = track->lastObservation();
+    const Rect& cand = det->getObject().rect;
 
-    // Track velocity hint: if we recorded the previous observation center,
-    // derive direction from the KF velocity components via the predicted box
-    // delta. We approximate direction with the KF mean velocities (vx, vy),
-    // which STrack exposes indirectly; here we use the delta between the
-    // current predicted box and the last updated box instead.
-    const float vxc = cand.rect.x + cand.rect.width / 2 - (cur.rect.x + cur.rect.width / 2);
-    const float vyc = cand.rect.y + cand.rect.height / 2 - (cur.rect.y + cur.rect.height / 2);
+    const float vxc = cand.x + cand.width / 2 - (base.x + base.width / 2);
+    const float vyc = cand.y + cand.height / 2 - (base.y + base.height / 2);
     const float norm_c = std::sqrt(vxc * vxc + vyc * vyc);
 
-    // Previous direction is stored implicitly: use the track's frame-to-frame
-    // motion captured in the object rect versus its Kalman prediction. With no
-    // history available, no momentum penalty applies.
-    static const float kNoHistory = 0.0f;
     const float prev_vx = track->momentumX();
     const float prev_vy = track->momentumY();
     const float norm_p = std::sqrt(prev_vx * prev_vx + prev_vy * prev_vy);
 
     if (norm_c <= 1e-6f || norm_p <= 1e-6f)
     {
-        return kNoHistory;
+        return 0.0f;
     }
 
-    const float cos_sim = (vxc * prev_vx + vyc * prev_vy) / (norm_c * norm_p);
-    // Map cos similarity [-1, 1] to a cost [0, 1]: 0 = same direction.
+    const float cos_sim = std::min(1.0f, std::max(-1.0f, (vxc * prev_vx + vyc * prev_vy) / (norm_c * norm_p)));
     return (1.0f - cos_sim) * 0.5f;
 }
 
@@ -124,12 +115,12 @@ std::vector<STrackPtr> OCSortTracker::update(const std::vector<Object>& objects)
         }
     }
 
-    // Unmatched detections seed new tracks.
+    // Unmatched detections seed new tracks. activate() seeds lastObservation(),
+    // so a brand-new track has no momentum until its second observation.
     for (const auto &unmatch_idx : unmatch_detection_idx)
     {
         const auto track = det_stracks[unmatch_idx];
         track->activate(frame_id_, nextTrackId());
-        track->recordMomentum(track->getObject().rect);
         current_tracked_stracks.push_back(track);
     }
 

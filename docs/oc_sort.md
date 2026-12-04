@@ -19,12 +19,14 @@ SORT/ByteTrack 类跟踪器在目标被遮挡时会依赖 Kalman 滤波"盲推"�
 cost(i,j) = iou_cost(i,j) + w_momentum * momentum_cost(i,j)
 ```
 
-- `momentum_cost`：取轨迹**上一次真实匹配**记录的运动方向
-  （`STrack::recordMomentum`，= 新观测中心 − 更新前框中心），
-  与候选检测相对预测框的方向做余弦相似度，
-  `(1 − cos) / 2` 归一化到 [0,1]，同方向为 0。
+- `momentum_cost`：两个方向都以上一次**真实观测**（`STrack::lastObservation()`）为基准：
+  - 历史方向 = 相邻两次真实观测的中心差 `obs(t) − obs(t−1)`
+    （`STrack::recordMomentum`，在 `update()`/`reActivate()` 之后用原始检测框调用）；
+  - 候选方向 = 上一次观测中心 → 候选检测中心。
+  两者做余弦相似度，`(1 − cos) / 2` 归一化到 [0,1]，同方向为 0。
+  注意基准绝不能是 Kalman 预测/后验框，否则得到的是新息残差而非速度，方向项会失效。
 - 权重固定 `w_momentum = 0.2`（简化；原论文里该权重参与可调超参）。
-- 无历史（新轨迹/首帧）时不惩罚，返回 0。
+- 无历史（新轨迹/首帧，`activate()` 已播种 `lastObservation()`）时不惩罚，返回 0。
 
 ### ORT — Observation-based Recovery（观测驱动恢复）
 

@@ -70,6 +70,8 @@ void STrack::activate(const size_t& frame_id, const size_t& track_id)
 {
     kalman_filter_.initiate(mean_, covariance_, box2Measure(object_.rect));
 
+    last_observation_ = object_.rect;
+
     updateRect();
 
     state_ = STrackState::Tracked;
@@ -172,10 +174,9 @@ const std::vector<std::vector<float>>& STrack::features() const
 
 void STrack::recordMomentum(const Rect& observed)
 {
-    const float cx = observed.x + observed.width / 2;
-    const float cy = observed.y + observed.height / 2;
-    momentum_x_ = cx - (object_.rect.x + object_.rect.width / 2);
-    momentum_y_ = cy - (object_.rect.y + object_.rect.height / 2);
+    momentum_x_ = (observed.x + observed.width / 2) - (last_observation_.x + last_observation_.width / 2);
+    momentum_y_ = (observed.y + observed.height / 2) - (last_observation_.y + last_observation_.height / 2);
+    last_observation_ = observed;
 }
 
 void STrack::updateRect()
