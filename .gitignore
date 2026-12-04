@@ -2,3 +2,7 @@ build*
 install*
 *.so
 *.a
+__pycache__/
+test/output/
+.claude/
+.qoder/
