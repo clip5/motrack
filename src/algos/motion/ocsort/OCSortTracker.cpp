@@ -140,7 +140,20 @@ std::vector<STrackPtr> OCSortTracker::update(const std::vector<Object>& objects)
     still_lost = jointStracks(still_lost, current_lost_stracks);
     lost_stracks_ = subStracks(still_lost, removed_stracks);
 
-    return tracked_stracks_;
+    // min_hits gate: a track is only reported once it has been matched for
+    // min_hits consecutive frames. Everything in tracked_stracks_ was matched
+    // this frame, so no separate time_since_update check is needed.
+    std::vector<STrackPtr> output_stracks;
+    output_stracks.reserve(tracked_stracks_.size());
+    for (const auto &track : tracked_stracks_)
+    {
+        if (track->hitStreak() >= config_.min_hits || frame_id_ <= config_.min_hits)
+        {
+            output_stracks.push_back(track);
+        }
+    }
+
+    return output_stracks;
 }
 
 }

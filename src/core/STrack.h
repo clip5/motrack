@@ -40,6 +40,11 @@ public:
     void markAsLost();
     void markAsRemoved();
 
+    // Consecutive frames this track has been matched. Reset on a miss, so
+    // together with TrackerConfig::min_hits it gates what Sort / OC-Sort report.
+    unsigned int hitStreak() const { return hit_streak_; }
+    void resetHitStreak() { hit_streak_ = 0; }
+
     // Appearance gallery (used by DeepSort / JDE style trackers). Motion-only
     // trackers simply never call addFeature.
     void addFeature(const std::vector<float>& feature, size_t budget);
@@ -70,6 +75,8 @@ private:
     float momentum_y_ = 0.0f;
 
     Rect last_observation_{};
+
+    unsigned int hit_streak_ = 0;
 
     bool is_activated_;
     size_t track_id_;

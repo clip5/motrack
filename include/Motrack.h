@@ -63,6 +63,7 @@ enum class TrackerType
 struct TrackerConfig
 {
     unsigned int max_age = 30;        // frames a track survives unmatched
+    unsigned int min_hits = 3;        // consecutive matches before a track is reported (Sort / OC-Sort; 0 = report immediately)
     float track_thresh = 0.5f;        // high/low detection split (ByteTrack) or det filter (Sort)
     float high_thresh  = 0.6f;        // min prob to seed a new track (ByteTrack)
     float match_thresh = 0.8f;        // IoU-cost gate for assignment (1 - IoU >= thresh rejected)

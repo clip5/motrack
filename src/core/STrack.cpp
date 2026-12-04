@@ -75,6 +75,7 @@ void STrack::activate(const size_t& frame_id, const size_t& track_id)
     updateRect();
 
     state_ = STrackState::Tracked;
+    hit_streak_ = 0;
     if (frame_id == 1)
     {
         is_activated_ = true;
@@ -101,6 +102,7 @@ void STrack::reActivate(const STrack &new_track, const size_t &frame_id, const i
     }
     frame_id_ = frame_id;
     tracklet_len_ = 0;
+    ++hit_streak_;
 }
 
 void STrack::predict()
@@ -129,11 +131,13 @@ void STrack::update(const STrack &new_track, const size_t &frame_id)
     object_.label = new_track.getObject().label;
     frame_id_ = frame_id;
     tracklet_len_++;
+    ++hit_streak_;
 }
 
 void STrack::markAsLost()
 {
     state_ = STrackState::Lost;
+    hit_streak_ = 0;
 }
 
 void STrack::markAsRemoved()

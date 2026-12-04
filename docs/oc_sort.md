@@ -54,8 +54,13 @@ Kalman 直接用新观测做一次"新鲜"更新，速度估计从观测重建�
 6. 未匹配 Tracked → markAsLost() 进丢失池          (ORT)
 7. 未匹配检测  → activate() 直接建新轨迹 (无 unconfirmed 阶段)
 8. 丢失池中 frame_id 差 > max_age → markAsRemoved
-9. 返回 tracked 集合
+9. min_hits 门限过滤后返回 tracked 集合
 ```
+
+`min_hits` 门限与官方 OC-SORT 一致：只有连续命中 `min_hits` 帧的轨迹才输出
+（`hit_streak >= min_hits`），但全局帧号 `frame_id_ <= min_hits` 时无条件输出，
+避免冷启动阶段完全没有输出。`markAsLost()` 会把 `hit_streak` 清零，
+因此一次丢失后需要重新累积 `min_hits` 次连续命中。`min_hits = 0` 表示关闭门限。
 
 ## 4. 与 ByteTrack 的取舍
 
@@ -73,5 +78,6 @@ Kalman 直接用新观测做一次"新鲜"更新，速度估计从观测重建�
 | `track_thresh` | 检测置信度过滤 |
 | `match_thresh` | 匈牙利分配的 IoU 代价门限 |
 | `max_age` | 丢失轨迹存活帧数 |
+| `min_hits` | 输出门限：连续命中多少帧后才上报（默认 3，0 = 关闭） |
 
 外观相关字段（`appearance_thresh` 等）在本算法中忽略。

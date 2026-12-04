@@ -68,6 +68,7 @@ std::vector<STrackPtr> SortTracker::update(const std::vector<Object>& objects)
     for (const auto &unmatch_idx : unmatch_track_idx)
     {
         const auto track = tracked_stracks_[unmatch_idx];
+        track->resetHitStreak();
         if (frame_id_ - track->getFrameId() > config_.max_age)
         {
             track->markAsRemoved();
@@ -84,7 +85,20 @@ std::vector<STrackPtr> SortTracker::update(const std::vector<Object>& objects)
         tracked_stracks_.push_back(track);
     }
 
-    return current_tracked_stracks;
+    // min_hits gate: only report a track once it has been matched for min_hits
+    // consecutive frames. Everything in current_tracked_stracks_ was matched
+    // this frame, so no separate time_since_update check is needed.
+    std::vector<STrackPtr> output_stracks;
+    output_stracks.reserve(current_tracked_stracks.size());
+    for (const auto &track : current_tracked_stracks)
+    {
+        if (track->hitStreak() >= config_.min_hits || frame_id_ <= config_.min_hits)
+        {
+            output_stracks.push_back(track);
+        }
+    }
+
+    return output_stracks;
 }
 
 }

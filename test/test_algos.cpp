@@ -113,14 +113,15 @@ std::vector<std::vector<Object>> dropoutObject(int visible, int dropout, int tai
 }
 
 // Tracks that vanish permanently; a tracker must never reuse their IDs.
+// Each cycle stays visible long enough to clear the default min_hits gate.
 std::vector<std::vector<Object>> churnObjects(int cycles)
 {
     std::vector<std::vector<Object>> frames_in;
     int f = 0;
     for (int c = 0; c < cycles; ++c)
     {
-        // object appears for 3 frames, then disappears for max_age+5 frames
-        for (int i = 0; i < 3; ++i, ++f)
+        // object appears for 5 frames, then disappears for max_age+5 frames
+        for (int i = 0; i < 5; ++i, ++f)
         {
             frames_in.push_back({linearObject(100 + c * 300, 100, 5, 0, 50, 50, 0.9f, 0, f)});
         }
@@ -130,6 +131,54 @@ std::vector<std::vector<Object>> churnObjects(int cycles)
         }
     }
     return frames_in;
+}
+
+// Object absent for `lead` frames, then visible for `visible` frames.
+std::vector<std::vector<Object>> gatedObject(int lead, int visible)
+{
+    std::vector<std::vector<Object>> frames_in;
+    int f = 0;
+    for (int i = 0; i < lead; ++i, ++f)
+    {
+        frames_in.push_back({});
+    }
+    for (int i = 0; i < visible; ++i, ++f)
+    {
+        frames_in.push_back({linearObject(100, 100, 5, 0, 50, 50, 0.9f, 0, f)});
+    }
+    return frames_in;
+}
+
+// Steady track with a single blackout frame in the middle.
+std::vector<std::vector<Object>> blinkObject(int before, int after)
+{
+    std::vector<std::vector<Object>> frames_in;
+    int f = 0;
+    for (int i = 0; i < before; ++i, ++f)
+    {
+        frames_in.push_back({linearObject(100, 100, 5, 0, 50, 50, 0.9f, 0, f)});
+    }
+    frames_in.push_back({});
+    ++f;
+    for (int i = 0; i < after; ++i, ++f)
+    {
+        frames_in.push_back({linearObject(100, 100, 5, 0, 50, 50, 0.9f, 0, f)});
+    }
+    return frames_in;
+}
+
+// Number of tracks reported on each frame (runScenario only aggregates).
+std::vector<size_t> emittedPerFrame(TrackerType type, const TrackerConfig& cfg,
+                                    const std::vector<std::vector<Object>>& frames)
+{
+    Tracker tracker(type, cfg);
+    std::vector<size_t> counts;
+    counts.reserve(frames.size());
+    for (const auto& objects : frames)
+    {
+        counts.push_back(tracker.update(objects).size());
+    }
+    return counts;
 }
 
 void report(const char* name, TrackerType type, const ScenarioResult& r)
@@ -188,6 +237,46 @@ void testChurn(TrackerType type)
           "churn: each reappearance cycle must produce a fresh track id");
 }
 
+// Sort / OC-Sort only: they gate their output on min_hits consecutive matches.
+void testMinHits(TrackerType type)
+{
+    // A track appearing after the first min_hits frames stays hidden until it
+    // has been matched min_hits times in a row.
+    {
+        const auto counts = emittedPerFrame(type, defaultCfg(), gatedObject(5, 5));
+        CHECK(counts[5] == 0 && counts[6] == 0 && counts[7] == 0,
+              "min_hits: track must stay hidden until 3 consecutive matches");
+        CHECK(counts[8] == 1 && counts[9] == 1,
+              "min_hits: track must be reported once the streak reaches min_hits");
+    }
+
+    // frame_count <= min_hits: the very first frames report immediately.
+    {
+        const auto counts = emittedPerFrame(type, defaultCfg(), gatedObject(0, 2));
+        CHECK(counts[0] == 1 && counts[1] == 1,
+              "min_hits: tracks inside the first min_hits frames report immediately");
+    }
+
+    // A miss resets the streak, so the track must re-earn min_hits hits.
+    {
+        const auto counts = emittedPerFrame(type, defaultCfg(), blinkObject(6, 4));
+        CHECK(counts[5] == 1, "min_hits: a steady track must be reported");
+        CHECK(counts[6] == 0, "min_hits: an unmatched frame reports nothing");
+        CHECK(counts[7] == 0 && counts[8] == 0,
+              "min_hits: a miss must reset the consecutive-match counter");
+        CHECK(counts[9] == 1,
+              "min_hits: the streak must rebuild to min_hits after a miss");
+    }
+
+    // min_hits = 0 disables the gate.
+    {
+        TrackerConfig cfg = defaultCfg();
+        cfg.min_hits = 0;
+        const auto counts = emittedPerFrame(type, cfg, gatedObject(5, 3));
+        CHECK(counts[5] == 1, "min_hits=0 must report a track on its first frame");
+    }
+}
+
 } // namespace
 
 int main(int argc, char* argv[])
@@ -206,6 +295,12 @@ int main(int argc, char* argv[])
         testCrossing(type);
         testDropout(type);
         testChurn(type);
+        // ByteTrack has no min_hits gate (upstream ByteTrack reports every
+        // activated track), so the gate assertions only apply to the other two.
+        if (type != TrackerType::ByteTrack)
+        {
+            testMinHits(type);
+        }
     }
 
     if (g_failures == 0)
