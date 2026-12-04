@@ -329,6 +329,71 @@ void STrack::predictWeakCues()
     weak_cues_.confidence_cov[1][1] = p11 + 1e-4f;
 }
 
+void STrack::applyAffine(const Affine& affine)
+{
+    // BoT-Sort's multi_gmc: the 2x2 linear part acts on every state pair
+    // (centre, size and both velocities) while the translation only moves the
+    // centre, and the covariance is transformed with the same block matrix.
+    Eigen::Matrix<float, 8, 8> transform = Eigen::Matrix<float, 8, 8>::Zero();
+    for (int block = 0; block < 4; ++block)
+    {
+        transform.block<2, 2>(block * 2, block * 2) << affine.a11, affine.a12,
+                                                          affine.a21, affine.a22;
+    }
+
+    mean_ = mean_ * transform.transpose();
+    mean_(0) += affine.tx;
+    mean_(1) += affine.ty;
+    covariance_ = transform * covariance_ * transform.transpose();
+
+    updateRect();
+}
+
+void STrack::updateSmoothFeature(const std::vector<float>& feature, float alpha)
+{
+    if (feature.empty())
+    {
+        return;
+    }
+
+    std::vector<float> normalized = feature;
+    float norm = 0.0f;
+    for (const float value : normalized)
+    {
+        norm += value * value;
+    }
+    norm = std::sqrt(norm);
+    if (norm <= 0.0f)
+    {
+        return;
+    }
+    for (float& value : normalized)
+    {
+        value /= norm;
+    }
+
+    if (smooth_feature_.size() != normalized.size())
+    {
+        smooth_feature_ = normalized;
+        return;
+    }
+
+    float smoothed_norm = 0.0f;
+    for (size_t i = 0; i < smooth_feature_.size(); ++i)
+    {
+        smooth_feature_[i] = alpha * smooth_feature_[i] + (1.0f - alpha) * normalized[i];
+        smoothed_norm += smooth_feature_[i] * smooth_feature_[i];
+    }
+    smoothed_norm = std::sqrt(smoothed_norm);
+    if (smoothed_norm > 0.0f)
+    {
+        for (float& value : smooth_feature_)
+        {
+            value /= smoothed_norm;
+        }
+    }
+}
+
 void STrack::updateRect()
 {
     object_.rect.width = mean_[2] * mean_[3];

@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """Generate a synthetic MOTChallenge sequence for tracker evaluation.
 
-Writes <out>/seqinfo.ini, <out>/gt/gt.txt and <out>/det/det.txt.
-Ground truth boxes exist on every frame; detections are jittered, randomly
-dropped, missing during occlusion windows, and polluted with false positives.
+Writes <out>/seqinfo.ini, <out>/gt/gt.txt, <out>/det/det.txt and
+<out>/det/feat.txt. Ground truth boxes exist on every frame; detections are
+jittered, randomly dropped, missing during occlusion windows, and polluted with
+false positives.
+
+feat.txt holds one pseudo Re-ID embedding per detection, in det.txt order, as
+`frame,det_index,f1,...,fN`. Each ground-truth object owns a fixed base vector
+plus per-frame noise, so appearance is informative but not perfect; false
+positives get a random vector. It is only there to exercise the appearance code
+paths (DeepSort / JDE / BoT-Sort) — real embeddings need a real Re-ID model.
 """
 
 import argparse
@@ -57,6 +64,11 @@ def generate(args):
 
     gt_rows = []
     det_rows = []
+    feat_rows = []
+    # One fixed base embedding per ground-truth object, so its detections stay
+    # close to each other in cosine space across the whole sequence.
+    base_feat = rng.normal(0.0, 1.0, (n_obj, args.feat_dim))
+    base_feat /= np.linalg.norm(base_feat, axis=1, keepdims=True)
     for frame in range(1, frames + 1):
         for i, j in crossings.get(frame, []):
             cx = rng.uniform(width.max(), args.width - width.max())
@@ -77,6 +89,7 @@ def generate(args):
                 vy[i] = -vy[i]
                 y[i] = np.clip(y[i], 0, args.height - height[i])
 
+        det_index = 0
         for i in range(n_obj):
             gt_rows.append((frame, i + 1, x[i], y[i], width[i], height[i]))
             if occluded[i, frame] or rng.random() < args.miss_rate:
@@ -85,6 +98,9 @@ def generate(args):
             det_rows.append((frame, -1, x[i] + jitter[0], y[i] + jitter[1],
                              max(1.0, width[i] + jitter[2]), max(1.0, height[i] + jitter[3]),
                              float(np.clip(rng.normal(args.conf, 0.08), 0.05, 1.0))))
+            feat = base_feat[i] + rng.normal(0.0, args.feat_noise, args.feat_dim)
+            feat_rows.append((frame, det_index, feat / np.linalg.norm(feat)))
+            det_index += 1
 
         for _ in range(int(rng.poisson(args.fp_rate))):
             fp_w = rng.uniform(30.0, 120.0)
@@ -92,8 +108,11 @@ def generate(args):
                              rng.uniform(0, args.height - fp_w * 2.5),
                              fp_w, fp_w * 2.5,
                              float(np.clip(rng.normal(0.35, 0.1), 0.05, 1.0))))
+            feat = rng.normal(0.0, 1.0, args.feat_dim)
+            feat_rows.append((frame, det_index, feat / np.linalg.norm(feat)))
+            det_index += 1
 
-    return gt_rows, det_rows
+    return gt_rows, det_rows, feat_rows
 
 
 def main():
@@ -114,9 +133,12 @@ def main():
     parser.add_argument('--occlusion-len', type=int, default=12, help='max occlusion length in frames')
     parser.add_argument('--crossings', type=int, default=2, help='number of crossing events')
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--feat-dim', type=int, default=32, help='pseudo embedding size')
+    parser.add_argument('--feat-noise', type=float, default=0.15,
+                        help='per-frame noise added to an object base embedding')
     args = parser.parse_args()
 
-    gt_rows, det_rows = generate(args)
+    gt_rows, det_rows, feat_rows = generate(args)
 
     os.makedirs(os.path.join(args.out, 'gt'), exist_ok=True)
     os.makedirs(os.path.join(args.out, 'det'), exist_ok=True)
@@ -129,8 +151,13 @@ def main():
     with open(os.path.join(args.out, 'det', 'det.txt'), 'w') as handle:
         for frame, tid, x, y, w, h, conf in det_rows:
             handle.write('%d,%d,%.2f,%.2f,%.2f,%.2f,%.4f\n' % (frame, tid, x, y, w, h, conf))
+    with open(os.path.join(args.out, 'det', 'feat.txt'), 'w') as handle:
+        for frame, det_index, feat in feat_rows:
+            handle.write('%d,%d,%s\n' % (frame, det_index,
+                                         ','.join('%.5f' % value for value in feat)))
 
-    print('%s: %d frames, %d gt boxes, %d detections' % (args.out, args.frames, len(gt_rows), len(det_rows)))
+    print('%s: %d frames, %d gt boxes, %d detections, %d embeddings (dim %d)'
+          % (args.out, args.frames, len(gt_rows), len(det_rows), len(feat_rows), args.feat_dim))
 
 
 if __name__ == '__main__':

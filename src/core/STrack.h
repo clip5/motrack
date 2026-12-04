@@ -98,6 +98,17 @@ public:
     void predictWeakCues();
     const WeakCues& weakCues() const { return weak_cues_; }
 
+    // Camera-motion compensation: BoT-Sort applies the caller's affine to the
+    // whole Kalman state (position, size and their velocities) after predict().
+    void applyAffine(const Affine& affine);
+
+    // ---- appearance (BoT-Sort) ----
+    // Exponentially smoothed, L2-normalised embedding. BoT-Sort compares the
+    // smoothed track embedding against the detection embedding instead of a
+    // gallery minimum. No-op for an empty feature.
+    void updateSmoothFeature(const std::vector<float>& feature, float alpha);
+    const std::vector<float>& smoothFeature() const { return smooth_feature_; }
+
 private:
     KalmanFilter kalman_filter_;
     KalmanFilter::StateMean mean_;
@@ -115,6 +126,7 @@ private:
 
     std::vector<Observation> observations_;
     WeakCues weak_cues_;
+    std::vector<float> smooth_feature_;
 
     unsigned int hit_streak_ = 0;
 

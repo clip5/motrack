@@ -44,10 +44,23 @@ struct Track
     : b_activated(b_activated_), track_id(track_id_), frame_id(frame_id_), object(obj_) {};
 };
 
+// Frame-to-frame affine transform, supplied by the caller (e.g. from OpenCV
+// ECC / ORB feature matching) for camera-motion compensation. BoT-SORT applies
+// it to the predicted Kalman state; trackers that do not compensate ignore it.
+//   x' = a11 * x + a12 * y + tx
+//   y' = a21 * x + a22 * y + ty
+struct Affine
+{
+    float a11{1.0f}, a12{0.0f}, tx{0.0f};
+    float a21{0.0f}, a22{1.0f}, ty{0.0f};
+};
+
 // Supported tracking algorithms.
 // Motion-only association: ByteTrack (two/three-stage IoU), Sort (single-stage
 // IoU), OC-Sort (IoU + observation-centric re-update / momentum), Hybrid-Sort
 // (HMIoU + robust OCM + tracklet confidence modeling, three stages).
+// Motion + optional appearance: BoT-Sort (camera-motion compensation + Re-ID
+// gated IoU in the first stage).
 // Appearance-based association: DeepSort (cascade matching + Re-ID features),
 // JDE (detection head already emits an embedding per box, joint association).
 enum class TrackerType
@@ -58,6 +71,7 @@ enum class TrackerType
     DeepSort  = 3,
     JDE       = 4,
     HybridSort = 5,
+    BoTSort   = 6,
 };
 
 // One configuration struct shared by all algorithms. Each algorithm reads the
@@ -88,6 +102,12 @@ public:
     ~Tracker();
 
     std::vector<Track> update(const std::vector<Object>& objects);
+
+    // Camera-motion compensation for the upcoming update() call: the affine
+    // maps the previous frame's coordinates to the current frame's. Only
+    // BoT-Sort consumes it; every other algorithm ignores it. Cleared after
+    // each update(), so a caller must set it again per frame.
+    void setMotionCompensation(const Affine& affine);
 
     TrackerType type() const { return type_; }
 

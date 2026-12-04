@@ -1,5 +1,5 @@
 // Functional tests for the motion-family trackers: Sort, ByteTrack, OC-Sort,
-// Hybrid-Sort.
+// Hybrid-Sort, BoT-Sort.
 //
 // Each scenario feeds synthetic detections with known ground truth and checks
 // per-algorithm invariants:
@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <limits>
 #include <set>
+#include <utility>
 #include <vector>
 
 using namespace motrack;
@@ -183,14 +184,23 @@ std::vector<size_t> emittedPerFrame(TrackerType type, const TrackerConfig& cfg,
     return counts;
 }
 
+const char* algoName(TrackerType type)
+{
+    switch (type)
+    {
+    case TrackerType::Sort:       return "sort";
+    case TrackerType::ByteTrack:  return "bytetrack";
+    case TrackerType::OCSort:     return "ocsort";
+    case TrackerType::HybridSort: return "hybridsort";
+    case TrackerType::BoTSort:    return "botsort";
+    default:                      return "other";
+    }
+}
+
 void report(const char* name, TrackerType type, const ScenarioResult& r)
 {
-    const char* algo = (type == TrackerType::Sort ? "sort"
-                      : type == TrackerType::ByteTrack ? "bytetrack"
-                      : type == TrackerType::OCSort ? "ocsort"
-                      : "hybridsort");
     std::printf("  [%-9s] %-18s max_concurrent=%zu ids=%zu\n",
-                algo, name, r.max_concurrent, r.ids_seen.size());
+                algoName(type), name, r.max_concurrent, r.ids_seen.size());
 }
 
 TrackerConfig defaultCfg()
@@ -298,6 +308,109 @@ void testUnconfirmedGate()
           "the track must be reported once it has been matched");
 }
 
+// BoT-Sort only: a camera pan shows up as one global jump in every detection.
+// Without the affine the track is dropped and a new one is spawned; with it
+// the same id must survive the pan.
+void testMotionCompensation()
+{
+    const int frames = 30;
+    const int pan_frame = 10;
+    const float pan = 200.0f;
+
+    auto run = [&](bool compensate) {
+        Tracker tracker(TrackerType::BoTSort, defaultCfg());
+        std::set<unsigned long long> ids;
+        for (int f = 0; f < frames; ++f)
+        {
+            const float shift = (f >= pan_frame) ? pan : 0.0f;
+            if (compensate && f == pan_frame)
+            {
+                Affine affine;
+                affine.tx = pan;
+                tracker.setMotionCompensation(affine);
+            }
+            const auto tracks =
+                tracker.update({linearObject(100 + shift, 100, 2, 0, 50, 50, 0.9f, 0, f)});
+            for (const auto& t : tracks)
+            {
+                ids.insert(t.track_id);
+            }
+        }
+        return ids.size();
+    };
+
+    CHECK(run(false) > 1, "an uncompensated camera pan must break the track");
+    CHECK(run(true) == 1, "motion compensation must keep the track across a pan");
+}
+
+// BoT-Sort only: two heavily overlapping objects whose boxes swap order in a
+// single frame. IoU alone prefers the crossed pairing (and the swap then
+// sticks), so the ids only survive when the Re-ID term is fused in. Both
+// detections share a label because calcIouDistance never pairs mismatched
+// labels.
+void testAppearanceIdentity()
+{
+    const int frames = 30;
+    const int swap_frame = 10;
+    const float base = 20.0f;   // B sits this far right of A before the swap
+    const float speed = 10.0f;
+    const float nudge = 15.0f;  // A jumps right / B jumps left by this much
+
+    const std::vector<float> feat_a{1.0f, 0.0f, 0.0f, 0.0f};
+    const std::vector<float> feat_b{0.0f, 1.0f, 0.0f, 0.0f};
+
+    auto run = [&](bool with_appearance) {
+        TrackerConfig cfg = defaultCfg();
+        cfg.feature_budget = with_appearance ? 100 : 0;
+        Tracker tracker(TrackerType::BoTSort, cfg);
+
+        unsigned long long first_a = 0, first_b = 0, last_a = 0, last_b = 0;
+        float xa = 100.0f;
+        float xb = 100.0f + base;
+        for (int f = 0; f < frames; ++f)
+        {
+            if (f == swap_frame)
+            {
+                xa += speed + nudge;
+                xb += speed - nudge;
+            }
+            else if (f > 0)
+            {
+                xa += speed;
+                xb += speed;
+            }
+            const Rect rect_a(xa, 100, 60, 60);
+            const Rect rect_b(xb, 100, 60, 60);
+            const std::vector<Object> objects{
+                Object(0.9f, 0, rect_a, feat_a),
+                Object(0.9f, 0, rect_b, feat_b),
+            };
+            for (const auto& t : tracker.update(objects))
+            {
+                const float centre_x = t.object.rect.x + t.object.rect.width / 2.0f;
+                const float expect_a = rect_a.x + rect_a.width / 2.0f;
+                const float expect_b = rect_b.x + rect_b.width / 2.0f;
+                const bool on_a = std::fabs(centre_x - expect_a) < std::fabs(centre_x - expect_b);
+                if (f == 0)
+                {
+                    (on_a ? first_a : first_b) = t.track_id;
+                }
+                else if (f == frames - 1)
+                {
+                    (on_a ? last_a : last_b) = t.track_id;
+                }
+            }
+        }
+        return std::make_pair(first_a == last_a && first_b == last_b, first_a != 0 && first_b != 0);
+    };
+
+    const auto with = run(true);
+    const auto without = run(false);
+    CHECK(with.second, "both overlapping objects must be tracked");
+    CHECK(with.first, "distinct embeddings must keep each object on its own id");
+    CHECK(!without.first, "without appearance the crossed IoU pairing must win");
+}
+
 // Non-finite detections must never reach the output: they would poison the
 // Kalman state of every track they touch.
 void testInvalidDetections()
@@ -305,7 +418,7 @@ void testInvalidDetections()
     const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = std::numeric_limits<float>::infinity();
     const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort,
-                                 TrackerType::HybridSort};
+                                 TrackerType::HybridSort, TrackerType::BoTSort};
     for (TrackerType type : algos)
     {
         Tracker tracker(type, defaultCfg());
@@ -337,28 +450,27 @@ int main(int argc, char* argv[])
     (void)argc; (void)argv;
 
     const TrackerType algos[] = {TrackerType::Sort, TrackerType::ByteTrack, TrackerType::OCSort,
-                                 TrackerType::HybridSort};
+                                 TrackerType::HybridSort, TrackerType::BoTSort};
 
     std::printf("=== motrack algorithm functional tests ===\n");
     for (TrackerType type : algos)
     {
-        std::printf("[%s]\n",
-                    type == TrackerType::Sort ? "sort"
-                    : type == TrackerType::ByteTrack ? "bytetrack"
-                    : type == TrackerType::OCSort ? "ocsort" : "hybridsort");
+        std::printf("[%s]\n", algoName(type));
         testSingleObject(type);
         testCrossing(type);
         testDropout(type);
         testChurn(type);
-        // ByteTrack has no min_hits gate (upstream ByteTrack reports every
-        // activated track), so the gate assertions only apply to the other two.
-        if (type != TrackerType::ByteTrack)
+        // ByteTrack / BoT-Sort have no min_hits gate (upstream reports every
+        // activated track), so the gate assertions only apply to the others.
+        if (type != TrackerType::ByteTrack && type != TrackerType::BoTSort)
         {
             testMinHits(type);
         }
     }
 
     testUnconfirmedGate();
+    testMotionCompensation();
+    testAppearanceIdentity();
     testInvalidDetections();
 
     if (g_failures == 0)

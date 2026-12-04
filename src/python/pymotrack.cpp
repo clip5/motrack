@@ -97,12 +97,32 @@ PYBIND11_MODULE(pymotrack, m)
     .value("OCSort", motrack::TrackerType::OCSort)
     .value("DeepSort", motrack::TrackerType::DeepSort)
     .value("JDE", motrack::TrackerType::JDE)
-    .value("HybridSort", motrack::TrackerType::HybridSort);
+    .value("HybridSort", motrack::TrackerType::HybridSort)
+    .value("BoTSort", motrack::TrackerType::BoTSort);
+
+    py::class_<motrack::Affine>(m, "Affine")
+        .def(py::init<>())
+        .def(py::init([](float a11, float a12, float tx, float a21, float a22, float ty){
+            motrack::Affine affine;
+            affine.a11 = a11; affine.a12 = a12; affine.tx = tx;
+            affine.a21 = a21; affine.a22 = a22; affine.ty = ty;
+            return affine;
+        }),
+            py::arg("a11") = 1.0, py::arg("a12") = 0.0, py::arg("tx") = 0.0,
+            py::arg("a21") = 0.0, py::arg("a22") = 1.0, py::arg("ty") = 0.0)
+        .def_readwrite("a11", &motrack::Affine::a11)
+        .def_readwrite("a12", &motrack::Affine::a12)
+        .def_readwrite("tx", &motrack::Affine::tx)
+        .def_readwrite("a21", &motrack::Affine::a21)
+        .def_readwrite("a22", &motrack::Affine::a22)
+        .def_readwrite("ty", &motrack::Affine::ty);
 
     py::class_<motrack::Tracker>(m, "Tracker")
     .def(py::init<motrack::TrackerType, const motrack::TrackerConfig&>(),
         py::arg("type"),
         py::arg("config") = motrack::TrackerConfig())
     .def("update", &motrack::Tracker::update,
-        py::arg("objects"));
+        py::arg("objects"))
+    .def("set_motion_compensation", &motrack::Tracker::setMotionCompensation,
+        py::arg("affine"));
 }

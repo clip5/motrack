@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mot_eval  # noqa: E402
 
-ALGO_NAMES = ('Sort', 'ByteTrack', 'OCSort', 'HybridSort', 'DeepSort', 'JDE')
+ALGO_NAMES = ('Sort', 'ByteTrack', 'OCSort', 'HybridSort', 'BoTSort', 'DeepSort', 'JDE')
 
 
 def load_module(build_dir, lib_path=None):
@@ -43,15 +43,31 @@ def read_seqinfo(path):
     return info
 
 
-def run_tracker(mt, algo, detections, seq_length, config):
+def load_features(path):
+    """Read `frame,det_index,f1..fN` rows into {frame: {det_index: [f1..fN]}}."""
+    features = {}
+    if not path or not os.path.exists(path):
+        return features
+    with open(path) as handle:
+        for line in handle:
+            parts = line.strip().split(',')
+            if len(parts) < 3:
+                continue
+            features.setdefault(int(parts[0]), {})[int(parts[1])] = [float(v) for v in parts[2:]]
+    return features
+
+
+def run_tracker(mt, algo, detections, seq_length, config, features=None):
     tracker = mt.Tracker(getattr(mt.TrackerType, algo), config)
     results = {}
     for frame in range(1, seq_length + 1):
-        objects = [mt.Object(row[5], 0, mt.Rect(row[1], row[2], row[3], row[4]))
-                   for row in detections.get(frame, [])]
+        objects = []
+        for index, row in enumerate(detections.get(frame, [])):
+            feature = features.get(frame, {}).get(index, []) if features else []
+            objects.append(mt.Object(row[5], 0, mt.Rect(row[1], row[2], row[3], row[4]), feature))
+        # Every algorithm already applies its own reporting gate (min_hits for
+        # Sort / OC-Sort, activation for ByteTrack), so nothing is filtered here.
         for track in tracker.update(objects):
-            if not track.b_activated:
-                continue
             rect = track.object.rect
             results.setdefault(frame, []).append(
                 (track.track_id, rect.x, rect.y, rect.width, rect.height, track.object.prob))
@@ -72,6 +88,8 @@ def main():
     parser.add_argument('--det', default=None, help='detection file (default <seq>/det/det.txt)')
     parser.add_argument('--seq-length', type=int, default=None, help='frames to run (default from seqinfo.ini)')
     parser.add_argument('--gt', default=None, help='ground truth file (default <seq>/gt/gt.txt)')
+    parser.add_argument('--feat', default=None, help='detection embeddings (default <seq>/det/feat.txt)')
+    parser.add_argument('--no-feat', action='store_true', help='ignore detection embeddings')
     parser.add_argument('--algo', default='all', help='|'.join(ALGO_NAMES) + '|all')
     parser.add_argument('--out', default=None, help='directory for <algo>.txt results')
     parser.add_argument('--eval', action='store_true', help='score against the ground truth')
@@ -89,6 +107,8 @@ def main():
     if det_path is None:
         parser.error('provide --seq or --det')
     gt_path = args.gt or (os.path.join(args.seq, 'gt', 'gt.txt') if args.seq else None)
+    feat_path = None if args.no_feat else (
+        args.feat or (os.path.join(args.seq, 'det', 'feat.txt') if args.seq else None))
 
     seq_length = args.seq_length
     if seq_length is None and args.seq and os.path.exists(os.path.join(args.seq, 'seqinfo.ini')):
@@ -96,6 +116,10 @@ def main():
     detections = mot_eval.load_mot(det_path)
     if seq_length is None:
         seq_length = max(detections) if detections else 0
+    features = load_features(feat_path)
+    if features:
+        print('loaded embeddings from %s (dim %d)'
+              % (feat_path, len(next(iter(next(iter(features.values())).values())))))
 
     mt = load_module(args.build_dir, args.lib)
     available = [name for name in ALGO_NAMES if hasattr(mt.TrackerType, name)]
@@ -120,7 +144,7 @@ def main():
 
     rows = []
     for algo in algos:
-        results = run_tracker(mt, algo, detections, seq_length, config)
+        results = run_tracker(mt, algo, detections, seq_length, config, features)
         num_tracks = len({row[0] for frame in results.values() for row in frame})
         print('%-11s %5d detections -> %5d boxes, %4d ids' %
               (algo, sum(len(v) for v in detections.values()),

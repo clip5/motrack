@@ -74,3 +74,12 @@ cd test && /usr/bin/python3 run_mot.py --seq /tmp/syn --algo all --eval \
 `make_synthetic_mot.py` 写出的 gt 每一帧都存在（遮挡期间 gt 仍在，只是没有检测），
 因此跟踪器必须跨遮挡保持 ID 才能拿到高分。可调项：目标数 / 帧数 / 速度 / 框抖动 /
 漏检率 / 误检率 / 遮挡事件数与长度 / 交叉事件数 / 随机种子（默认固定）。
+
+同时会写出 `det/feat.txt`：`frame,det_index,f1..fN`，按 `det.txt` 的行序一一对应。
+每个 gt 目标有一个固定的基向量，每帧加噪声后 L2 归一化；误检用随机向量。
+维度用 `--feat-dim`（默认 32），噪声幅度用 `--feat-noise`（默认 0.15）。
+它只是为了让外观通路（DeepSort / JDE / BoT-Sort）能被评测到，**不是**真实 Re-ID 特征。
+
+`run_mot.py` 默认读取 `<seq>/det/feat.txt`；`--no-feat` 关掉，`--feat` 指定别的文件。
+注意 `calcIouDistance` 对 **label 不同**的框直接返回代价 1.0，而 `run_mot.py` 把所有
+检测的 label 都置 0，所以合成序列里外观是唯一可用的区分线索。

@@ -1,7 +1,7 @@
 <div align="center">
 <h2>motrack</h2>
 
-<p><b>纯 C++11 多目标跟踪 — Sort / ByteTrack / OC-Sort / Hybrid-Sort 统一框架。零外部下载，可嵌入，可交叉编译。</b></p>
+<p><b>纯 C++11 多目标跟踪 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort 统一框架。零外部下载，可嵌入，可交叉编译。</b></p>
 
 <p align="center">
   <img src="assets/motrack.gif" alt="motrack 演示：YOLO 检测结果跨帧跟踪" width="560"/>
@@ -19,18 +19,18 @@
 </div>
 
 此仓库提供了 C++ 多目标跟踪库 motrack，内置可插拔的跟踪算法 —— **Sort、
-ByteTrack、OC-Sort、Hybrid-Sort** —— 并附带 Python 绑定，且便于跨平台编译。
+ByteTrack、OC-Sort、Hybrid-Sort、BoT-Sort** —— 并附带 Python 绑定，且便于跨平台编译。
 
 **亮点**
 
 - 🧩 **单头文件公开 API**（`Motrack.h`）— 统一的 `Tracker` 门面，pimpl 隐藏内部实现，Eigen 不会泄漏到使用方的构建中。
-- 🔀 **算法可插拔** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort`；按关联方式分目录放置在 `src/algos/`（设计文档见 `docs/`）。
+- 🔀 **算法可插拔** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort / BoTSort`；按关联方式分目录放置在 `src/algos/`（设计文档见 `docs/`）。
 - 🧪 **经过测试** — 功能测试（ID 稳定性/遮挡/重建）与压力测试覆盖所有算法，含 ASan/UBSan 检查。
 - 🪶 **仅 C++11** — Eigen 3.3.9 随仓库内置，configure 阶段不拉取任何外部资源，交叉编译完全封闭。
 - 🐍 **可选 Python 绑定** — 正常的 CMake 构建即可产出 pip 可安装的 wheel（`pymotrack`）。
 - 🎯 **自带 YOLO 演示** — `test/demo_yolo.py` 支持视频/图片目录/摄像头输入，输出标注 MP4 和 MOT 结果。
 
-> **路线图** — 基于外观的跟踪器（`TrackerType::DeepSort` / `JDE`，Re-ID 嵌入关联）**已在计划中、尚未正式发布**：`src/algos/appearance/` 下已有框架代码，但还不是经过测试支持的算法。当前请使用 `Sort` / `ByteTrack` / `OCSort` / `HybridSort`。
+> **路线图** — 独立的外观跟踪器（`TrackerType::DeepSort` / `JDE`，Re-ID 嵌入关联）**已在计划中、尚未正式发布**：`src/algos/appearance/` 下已有框架代码，但还不是经过测试支持的算法。当前请使用 `Sort` / `ByteTrack` / `OCSort` / `HybridSort` / `BoTSort`。
 
 ### 编译
 要编译该项目，请按照以下步骤操作：
@@ -74,6 +74,17 @@ int main(int argc, char* argv[])
 motrack::TrackerConfig config;          // 所有算法共用
 config.max_age = 30;
 motrack::Tracker ocsort(motrack::TrackerType::OCSort, config);  // 遮挡鲁棒
+```
+
+BoT-Sort 还支持逐帧传入相机运动变换（由调用方计算，例如 OpenCV ECC / ORB 特征
+匹配 —— motrack 本身不引入任何依赖）：
+
+```cpp
+motrack::Tracker botsort(motrack::TrackerType::BoTSort, config);
+motrack::Affine affine;                 // 把上一帧坐标映射到当前帧
+affine.tx = 12.0f;                      // 相机向右平移 12px
+botsort.setMotionCompensation(affine);  // 每次 update() 前调用；其他算法会忽略
+auto tracks = botsort.update(objects);
 ```
 
 ### Python wheel 包

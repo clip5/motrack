@@ -1,5 +1,6 @@
 #include "FeatureMetric.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace motrack
@@ -60,6 +61,32 @@ std::vector<std::vector<float>> FeatureMetric::cosineDistance(
                 }
             }
             cost[i][j] = best;
+        }
+    }
+    return cost;
+}
+
+std::vector<std::vector<float>> FeatureMetric::smoothCosineDistance(
+    const std::vector<STrackPtr>& tracks,
+    const std::vector<STrackPtr>& dets)
+{
+    std::vector<std::vector<float>> cost(tracks.size(),
+                                         std::vector<float>(dets.size(), 1.0f));
+    for (size_t i = 0; i < tracks.size(); ++i)
+    {
+        const auto& track_feature = tracks[i]->smoothFeature();
+        if (track_feature.empty())
+        {
+            continue;
+        }
+        for (size_t j = 0; j < dets.size(); ++j)
+        {
+            const auto& det_feature = dets[j]->smoothFeature();
+            if (det_feature.empty())
+            {
+                continue;
+            }
+            cost[i][j] = std::max(0.0f, 1.0f - cosine(track_feature, det_feature));
         }
     }
     return cost;

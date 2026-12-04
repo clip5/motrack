@@ -1,12 +1,13 @@
 <div align="center">
 <h2>motrack</h2>
 
-<p><b>Multi-object tracking in pure C++11 — Sort / ByteTrack / OC-Sort / Hybrid-Sort in one framework. Zero external fetch, embeddable, cross-compilable.</b></p>
+<p><b>Multi-object tracking in pure C++11 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort in one framework. Zero external fetch, embeddable, cross-compilable.</b></p>
 
 <p>
   <a href="https://github.com/ifzhang/ByteTrack">ByteTrack</a> ·
   <a href="https://arxiv.org/abs/2203.14366">OC-SORT</a> ·
   <a href="https://arxiv.org/abs/2308.00783">Hybrid-SORT</a> ·
+  <a href="https://arxiv.org/abs/2206.14651">BoT-SORT</a> ·
   Sort ·
   C++11 · CMake · pybind11 bindings · rv1106-ready
 </p>
@@ -26,18 +27,18 @@
 </p>
 </div>
 
-This repository provides a C++ multi-object tracking library (motrack) with pluggable tracking algorithms — **Sort, ByteTrack, OC-Sort, Hybrid-Sort** — plus Python bindings and easy cross-compilation.
+This repository provides a C++ multi-object tracking library (motrack) with pluggable tracking algorithms — **Sort, ByteTrack, OC-Sort, Hybrid-Sort, BoT-Sort** — plus Python bindings and easy cross-compilation.
 
 **Highlights**
 
 - 🧩 **Single-header public API** (`Motrack.h`) — one unified `Tracker` facade, pimpl-hidden internals, no Eigen leak into your build.
-- 🔀 **Pluggable algorithms** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort`; one folder per association family under `src/algos/` (design docs under `docs/`).
+- 🔀 **Pluggable algorithms** — `TrackerType::Sort / ByteTrack / OCSort / HybridSort / BoTSort`; one folder per association family under `src/algos/` (design docs under `docs/`).
 - 🧪 **Tested** — functional tests (ID stability / occlusion / churn) plus stress tests run against every algorithm, including ASan/UBSan passes.
 - 🪶 **C++11 only** — vendored Eigen 3.3.9, nothing fetched at configure time; hermetic cross-compilation.
 - 🐍 **Optional Python bindings** — a pip-installable wheel (`pymotrack`) falls out of a normal CMake build.
 - 🎯 **YOLO demo included** — `test/demo_yolo.py` goes from video/frames/webcam to annotated MP4 + MOT results.
 
-> **Roadmap** — appearance-based trackers (`TrackerType::DeepSort` / `JDE`, Re-ID embedding association) are **planned but not yet released**: the framework plumbing exists in `src/algos/appearance/`, but they are not the tested, supported algorithms yet. Use `Sort` / `ByteTrack` / `OCSort` / `HybridSort` for now.
+> **Roadmap** — the standalone appearance-based trackers (`TrackerType::DeepSort` / `JDE`, Re-ID embedding association) are **planned but not yet released**: the framework plumbing exists in `src/algos/appearance/`, but they are not the tested, supported algorithms yet. Use `Sort` / `ByteTrack` / `OCSort` / `HybridSort` / `BoTSort` for now.
 
 ### Compilation
 To compile the project, follow these steps:
@@ -81,6 +82,17 @@ Switch algorithms with one argument:
 motrack::TrackerConfig config;          // shared by all algorithms
 config.max_age = 30;
 motrack::Tracker ocsort(motrack::TrackerType::OCSort, config);  // occlusion-robust
+```
+
+BoT-Sort additionally accepts a per-frame camera-motion transform (computed by
+the caller, e.g. OpenCV ECC / ORB matching — motrack stays dependency-free):
+
+```cpp
+motrack::Tracker botsort(motrack::TrackerType::BoTSort, config);
+motrack::Affine affine;                 // maps the previous frame to this one
+affine.tx = 12.0f;                      // camera panned 12px to the right
+botsort.setMotionCompensation(affine);  // call before each update(); ignored by other algorithms
+auto tracks = botsort.update(objects);
 ```
 
 ### Python wheel
@@ -151,6 +163,7 @@ Common knobs (see `demo_yolo.py --help` for the full list):
 ### References:
 - [ByteTrack](https://github.com/ifzhang/ByteTrack)
 - [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp)
+- [BoT-SORT](https://github.com/NirAharon/BoT-SORT)
 
 ### Citation
 ```bibtex
