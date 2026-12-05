@@ -4,16 +4,15 @@
 <p><b>Multi-object tracking in pure C++11 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort / DeepOC-Sort / BoostTrack / DeepSORT / JDE in one framework. Zero external fetch, embeddable, cross-compilable.</b></p>
 
 <p>
-  <a href="https://github.com/ifzhang/ByteTrack">ByteTrack</a> ·
-  <a href="https://arxiv.org/abs/2203.14366">OC-SORT</a> ·
+  <a href="https://arxiv.org/abs/1602.00763">SORT</a> ·
+  <a href="https://arxiv.org/abs/2110.06864">ByteTrack</a> ·
+  <a href="https://arxiv.org/abs/2203.14360">OC-SORT</a> ·
   <a href="https://arxiv.org/abs/2308.00783">Hybrid-SORT</a> ·
   <a href="https://arxiv.org/abs/2206.14651">BoT-SORT</a> ·
   <a href="https://arxiv.org/abs/2302.11813">Deep-OC-SORT</a> ·
   <a href="https://doi.org/10.1007/s00138-024-01531-5">BoostTrack</a> ·
-  <a href="https://arxiv.org/abs/2408.13003">BoostTrack++</a> ·
   <a href="https://arxiv.org/abs/1703.07402">DeepSORT</a> ·
   <a href="https://arxiv.org/abs/1909.12605">JDE</a> ·
-  Sort ·
   C++11 · CMake · pybind11 bindings · rv1106-ready
 </p>
 
@@ -168,21 +167,20 @@ Common knobs (see `demo_yolo.py --help` for the full list):
 - `--results out.txt` — dump MOT-format results alongside the video.
 - `--show` — also open a live cv2 window (press `q` / `Esc` to stop).
 
-### References:
-- [ByteTrack](https://github.com/ifzhang/ByteTrack)
-- [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp)
-- [BoT-SORT](https://github.com/NirAharon/BoT-SORT)
-- [Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT)
-- [BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack)
-- [DeepSORT](https://github.com/nwojke/deep_sort)
-- [JDE](https://github.com/Zhongdao/Towards-Realtime-MOT)
+### References
 
-### Citation
-```bibtex
-@article{zhang2022bytetrack,
-  title={ByteTrack: Multi-Object Tracking by Associating Every Detection Box},
-  author={Zhang, Yifu and Sun, Peize and Jiang, Yi and Yu, Dongdong and Weng, Fucheng and Yuan, Zehuan and Luo, Ping and Liu, Wenyu and Wang, Xinggang},
-  booktitle={Proceedings of the European Conference on Computer Vision (ECCV)},
-  year={2022}
-}
-```
+Paper and reference implementation per algorithm; full citations live in the matching [`docs/`](docs/) file.
+
+| Algorithm | Paper | Code |
+| --- | --- | --- |
+| SORT | [arXiv:1602.00763](https://arxiv.org/abs/1602.00763) | [abewley/sort](https://github.com/abewley/sort) |
+| ByteTrack | [arXiv:2110.06864](https://arxiv.org/abs/2110.06864) | [ifzhang/ByteTrack](https://github.com/ifzhang/ByteTrack) |
+| OC-SORT | [arXiv:2203.14360](https://arxiv.org/abs/2203.14360) | [noahcao/OC_SORT](https://github.com/noahcao/OC_SORT) |
+| Hybrid-SORT | [arXiv:2308.00783](https://arxiv.org/abs/2308.00783) | [ymzis69/HybridSORT](https://github.com/ymzis69/HybridSORT) |
+| BoT-SORT | [arXiv:2206.14651](https://arxiv.org/abs/2206.14651) | [NirAharon/BoT-SORT](https://github.com/NirAharon/BoT-SORT) |
+| Deep-OC-SORT | [arXiv:2302.11813](https://arxiv.org/abs/2302.11813) | [GerardMaggiolino/Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT) |
+| BoostTrack | [DOI](https://doi.org/10.1007/s00138-024-01531-5) · [BoostTrack++](https://arxiv.org/abs/2408.13003) | [vukasin-stanojevic/BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack) |
+| DeepSORT | [arXiv:1703.07402](https://arxiv.org/abs/1703.07402) | [nwojke/deep_sort](https://github.com/nwojke/deep_sort) |
+| JDE | [arXiv:1909.12605](https://arxiv.org/abs/1909.12605) | [Zhongdao/Towards-Realtime-MOT](https://github.com/Zhongdao/Towards-Realtime-MOT) |
+
+The C++ side was originally modelled on [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp).

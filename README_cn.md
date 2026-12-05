@@ -3,6 +3,18 @@
 
 <p><b>纯 C++11 多目标跟踪 — Sort / ByteTrack / OC-Sort / Hybrid-Sort / BoT-Sort / DeepOC-Sort / BoostTrack / DeepSORT / JDE 统一框架。零外部下载，可嵌入，可交叉编译。</b></p>
 
+<p>
+  <a href="https://arxiv.org/abs/1602.00763">SORT</a> ·
+  <a href="https://arxiv.org/abs/2110.06864">ByteTrack</a> ·
+  <a href="https://arxiv.org/abs/2203.14360">OC-SORT</a> ·
+  <a href="https://arxiv.org/abs/2308.00783">Hybrid-SORT</a> ·
+  <a href="https://arxiv.org/abs/2206.14651">BoT-SORT</a> ·
+  <a href="https://arxiv.org/abs/2302.11813">Deep-OC-SORT</a> ·
+  <a href="https://doi.org/10.1007/s00138-024-01531-5">BoostTrack</a> ·
+  <a href="https://arxiv.org/abs/1703.07402">DeepSORT</a> ·
+  <a href="https://arxiv.org/abs/1909.12605">JDE</a>
+</p>
+
 <p align="center">
   <img src="assets/motrack.gif" alt="motrack 演示：YOLO 检测结果跨帧跟踪" width="560"/>
 </p>
@@ -152,22 +164,20 @@ python demo_yolo.py \
 - `--results out.txt` —— 额外输出 MOT 格式的结果文件。
 - `--show` —— 同时打开一个 cv2 实时窗口（按 `q` / `Esc` 退出）。
 
-### 参考：
-- [ByteTrack](https://github.com/ifzhang/ByteTrack)
-- [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp)
-- [OC-SORT](https://github.com/noahcao/OC_SORT)
-- [BoT-SORT](https://github.com/NirAharon/BoT-SORT)
-- [Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT)
-- [BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack)
-- [DeepSORT](https://github.com/nwojke/deep_sort)
-- [JDE](https://github.com/Zhongdao/Towards-Realtime-MOT)
+### 参考
 
-### 引用
-```bibtex
-@article{zhang2022bytetrack,
-  title={ByteTrack: Multi-Object Tracking by Associating Every Detection Box},
-  author={Zhang, Yifu and Sun, Peize and Jiang, Yi and Yu, Dongdong and Weng, Fucheng and Yuan, Zehuan and Luo, Ping and Liu, Wenyu and Wang, Xinggang},
-  booktitle={Proceedings of the European Conference on Computer Vision (ECCV)},
-  year={2022}
-}
-```
+每个算法一行，给出论文与参考实现；完整引用见 [`docs/`](docs/) 下对应的算法文档。
+
+| 算法 | 论文 | 实现 |
+| --- | --- | --- |
+| SORT | [arXiv:1602.00763](https://arxiv.org/abs/1602.00763) | [abewley/sort](https://github.com/abewley/sort) |
+| ByteTrack | [arXiv:2110.06864](https://arxiv.org/abs/2110.06864) | [ifzhang/ByteTrack](https://github.com/ifzhang/ByteTrack) |
+| OC-SORT | [arXiv:2203.14360](https://arxiv.org/abs/2203.14360) | [noahcao/OC_SORT](https://github.com/noahcao/OC_SORT) |
+| Hybrid-SORT | [arXiv:2308.00783](https://arxiv.org/abs/2308.00783) | [ymzis69/HybridSORT](https://github.com/ymzis69/HybridSORT) |
+| BoT-SORT | [arXiv:2206.14651](https://arxiv.org/abs/2206.14651) | [NirAharon/BoT-SORT](https://github.com/NirAharon/BoT-SORT) |
+| Deep-OC-SORT | [arXiv:2302.11813](https://arxiv.org/abs/2302.11813) | [GerardMaggiolino/Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT) |
+| BoostTrack | [DOI](https://doi.org/10.1007/s00138-024-01531-5) · [BoostTrack++](https://arxiv.org/abs/2408.13003) | [vukasin-stanojevic/BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack) |
+| DeepSORT | [arXiv:1703.07402](https://arxiv.org/abs/1703.07402) | [nwojke/deep_sort](https://github.com/nwojke/deep_sort) |
+| JDE | [arXiv:1909.12605](https://arxiv.org/abs/1909.12605) | [Zhongdao/Towards-Realtime-MOT](https://github.com/Zhongdao/Towards-Realtime-MOT) |
+
+C++ 侧最初参照 [ByteTrack-cpp](https://github.com/Vertical-Beach/ByteTrack-cpp) 实现。

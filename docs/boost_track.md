@@ -2,12 +2,12 @@
 
 > 对应实现：`BoostTrackTracker`（`BoostTrackTracker.h/.cpp`），注册名 `TrackerType::BoostTrack`。
 > 原论文：*BoostTrack: Boosting the Similarity Measure and Detection Confidence for
-> Multi-Object Tracking* (Stanojević & Todorović, 2024, Machine Vision and Applications)，
-> 以及 *BoostTrack++: Using Tracklet Information to Detect More Objects in Multiple
-> Object Tracking*（同一作者，arXiv:2408.13003）。
+> Multi-Object Tracking*（Stanojević & Todorović, Machine Vision and Applications 2024），
+> [DOI:10.1007/s00138-024-01531-5](https://doi.org/10.1007/s00138-024-01531-5)；
+> 扩展论文：*BoostTrack++: Using Tracklet Information to Detect More Objects in
+> Multiple Object Tracking*（同一作者），[arXiv:2408.13003](https://arxiv.org/abs/2408.13003)。
 > 本实现按 **BoostTrack++ 的默认设置**（`use_rich_s` / `use_sb` / `use_vt` 全开）。
-> 官方实现 [vukasin-stanojevic/BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack)
-> （`tracker/boost_track.py`、`tracker/assoc.py`、`default_settings.py`）。
+> 官方实现：[vukasin-stanojevic/BoostTrack](https://github.com/vukasin-stanojevic/BoostTrack)（`tracker/boost_track.py`、`tracker/assoc.py`、`default_settings.py`）。
 
 ## 1. 动机
 

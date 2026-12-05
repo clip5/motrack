@@ -2,7 +2,8 @@
 
 > 对应实现：`JDETracker`（`JDETracker.h/.cpp`），注册名 `TrackerType::JDE`。
 > 原论文：*Towards Real-Time Multi-Object Tracking*（Wang et al., ECCV 2020）——JDE，
-> Joint Detection and Embedding。
+> Joint Detection and Embedding，[arXiv:1909.12605](https://arxiv.org/abs/1909.12605)。
+> 官方实现：[Zhongdao/Towards-Realtime-MOT](https://github.com/Zhongdao/Towards-Realtime-MOT)。
 
 ## 1. JDE 是什么
 

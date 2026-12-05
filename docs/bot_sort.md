@@ -1,8 +1,9 @@
 # BoT-SORT 设计说明（`src/algos/motion/botsort/`）
 
 > 对应实现：`BoTSortTracker`（`BoTSortTracker.h/.cpp`），注册名 `TrackerType::BoTSort`。
-> 原论文：*BoT-SORT: Robust Associations Multi-Pedestrian Tracking* (Aharon et al., 2022)，
-> 官方实现 [NirAharon/BoT-SORT](https://github.com/NirAharon/BoT-SORT)。
+> 原论文：*BoT-SORT: Robust Associations Multi-Pedestrian Tracking*
+> （Aharon et al., 2022），[arXiv:2206.14651](https://arxiv.org/abs/2206.14651)。
+> 官方实现：[NirAharon/BoT-SORT](https://github.com/NirAharon/BoT-SORT)。
 
 ## 1. 动机
 

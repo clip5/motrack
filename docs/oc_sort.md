@@ -1,7 +1,9 @@
 # OC-SORT 设计说明（`src/algos/motion/ocsort/`）
 
 > 对应实现：`OCSortTracker`（`OCSortTracker.h/.cpp`），注册名 `TrackerType::OCSort`。
-> 原论文：*Observation-Centric SORT* (Cao et al., CVPR 2022)。
+> 原论文：*Observation-Centric SORT: Rethinking SORT for Robust Multi-Object Tracking*
+> （Cao et al., CVPR 2023），[arXiv:2203.14360](https://arxiv.org/abs/2203.14360)。
+> 官方实现：[noahcao/OC_SORT](https://github.com/noahcao/OC_SORT)。
 
 ## 1. 动机
 

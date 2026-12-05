@@ -1,8 +1,9 @@
 # Hybrid-SORT 设计说明（`src/algos/motion/hybridsort/`）
 
 > 对应实现：`HybridSortTracker`（`HybridSortTracker.h/.cpp`），注册名 `TrackerType::HybridSort`。
-> 原论文：*Hybrid-SORT: Weak Cues Matter for Online Multi-Object Tracking* (Yang et al., AAAI 2024)。
-> 官方实现：<https://github.com/ymzis69/HybridSORT>（本实现为纯运动版本，不含 Re-ID 分支）。
+> 原论文：*Hybrid-SORT: Weak Cues Matter for Online Multi-Object Tracking*
+> （Yang et al., AAAI 2024），[arXiv:2308.00783](https://arxiv.org/abs/2308.00783)。
+> 官方实现：[ymzis69/HybridSORT](https://github.com/ymzis69/HybridSORT)（本实现为纯运动版本，不含 Re-ID 分支）。
 
 ## 1. 动机
 

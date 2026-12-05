@@ -2,8 +2,8 @@
 
 > 对应实现：`DeepSortTracker`（`DeepSortTracker.h/.cpp`），注册名 `TrackerType::DeepSort`。
 > 原论文：*Simple Online and Realtime Tracking with a Deep Association Metric*
-> （Wojke et al., ICIP 2017），
-> 官方实现 [nwojke/deep_sort](https://github.com/nwojke/deep_sort)。
+> （Wojke et al., ICIP 2017），[arXiv:1703.07402](https://arxiv.org/abs/1703.07402)。
+> 官方实现：[nwojke/deep_sort](https://github.com/nwojke/deep_sort)。
 
 ## 1. 算法定位
 

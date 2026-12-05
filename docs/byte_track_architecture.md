@@ -2,6 +2,10 @@
 
 > 本文档详细分析 motrack 的代码架构、核心算法流程、状态机及数据流。
 > 版本：基于 commit `e1ebfbc` 的 C++11 实现，支持 Python 绑定。
+>
+> ByteTrack 原论文：*ByteTrack: Multi-Object Tracking by Associating Every Detection Box*
+> （Zhang et al., ECCV 2022），[arXiv:2110.06864](https://arxiv.org/abs/2110.06864)。
+> 官方实现：[ifzhang/ByteTrack](https://github.com/ifzhang/ByteTrack)。
 
 ---
 

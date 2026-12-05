@@ -1,9 +1,9 @@
 # DeepOC-SORT 设计说明（`src/algos/motion/deepocsort/`）
 
 > 对应实现：`DeepOCSortTracker`（`DeepOCSortTracker.h/.cpp`），注册名 `TrackerType::DeepOCSort`。
-> 原论文：*Deep OC-SORT: Multi-Pedestrian Tracking by Adaptive Re-Identification* (Maggiolino et al., 2023)，
-> 官方实现 [GerardMaggiolino/Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT)
-> （`trackers/ocsort_embedding/`）。
+> 原论文：*Deep OC-SORT: Multi-Pedestrian Tracking by Adaptive Re-Identification*
+> （Maggiolino et al., ICIP 2023），[arXiv:2302.11813](https://arxiv.org/abs/2302.11813)。
+> 官方实现：[GerardMaggiolino/Deep-OC-SORT](https://github.com/GerardMaggiolino/Deep-OC-SORT)（`trackers/ocsort_embedding/`）。
 
 ## 1. 动机
 
