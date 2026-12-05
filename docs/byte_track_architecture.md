@@ -45,8 +45,6 @@ motrack 是 [ByteTrack](https://github.com/ifzhang/ByteTrack) 多目标跟踪算
 
 ## 2. 整体架构
 
-![Architecture](figures/architecture.svg)
-
 motrack 采用 **PIMPL（Pointer to Implementation）** 设计模式，将公有 API 与内部实现完全隔离。
 
 ### 模块职责

@@ -92,65 +92,7 @@ def save_fig(name, fig, tight=True):
 
 
 # ================================================================
-# 1. 整体架构 / 模块依赖图
-# ================================================================
-
-def draw_architecture():
-    fig, ax = plt.subplots(1, 1, figsize=(10, 8))
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 8)
-    ax.axis('off')
-    ax.set_title('ByteTrackLib Architecture Overview', fontsize=14, fontweight='bold', pad=10)
-
-    C = COLORS
-
-    # 公有 API 区域（虚线框）
-    ax.add_patch(FancyBboxPatch((0.5, 5.5), 9, 2.2, boxstyle="round,pad=0.2",
-                                facecolor=C["public_bg"], edgecolor=C["public_border"],
-                                linewidth=1.5, linestyle='--'))
-    ax.text(0.5, 7.5, 'Public API  —  include/Motrack.h', fontsize=10,
-            fontweight='bold', color=C["public_border"])
-
-    draw_rounded_box(ax, 0.8, 5.8, 2.0, 1.5, "Rect\n{x, y, width, height}", C["public_box"], 8)
-    draw_rounded_box(ax, 3.4, 5.8, 2.2, 1.5, "Object\n{prob, label, rect}", C["public_box"], 8)
-    draw_rounded_box(ax, 6.2, 5.8, 2.2, 1.5,
-                     "Track\n{b_activated, track_id,\n frame_id, object}", C["public_box"], 8)
-    draw_rounded_box(ax, 3.8, 3.0, 2.4, 1.2, "ByteTracker\n{pimpl → Impl}",
-                     C["public_facade"], 9, True)
-
-    # 内部实现区域（虚线框）
-    ax.add_patch(FancyBboxPatch((0.5, 0.5), 9, 2.2, boxstyle="round,pad=0.2",
-                                facecolor=C["internal_bg"], edgecolor=C["internal_border"],
-                                linewidth=1.5, linestyle='--'))
-    ax.text(0.5, 2.5, 'Internal Implementation', fontsize=10,
-            fontweight='bold', color=C["internal_border"])
-
-    draw_rounded_box(ax, 0.8, 0.8, 2.4, 1.2, "ByteTrackerImpl\n{5-stage update()}",
-                     C["internal_box"], 8, True)
-    draw_rounded_box(ax, 3.8, 0.8, 2.0, 1.2, "STrack\n{state machine,\nKF, track_id}",
-                     C["internal_box"], 8)
-    draw_rounded_box(ax, 6.2, 0.8, 1.8, 1.2, "KalmanFilter\n{8-dim KF}",
-                     C["internal_box"], 8)
-    draw_rounded_box(ax, 8.3, 0.8, 1.4, 1.2, "lapjv\n{JV alg}",
-                     C["internal_box"], 8)
-
-    # Python 绑定
-    draw_rounded_box(ax, 7.0, 3.6, 2.5, 1.0, "pymotrack (Python)\n{pybind11 module}",
-                     C["python_box"], 8, True)
-
-    # 连接线
-    draw_straight_arrow(ax, 5.0, 4.2, 5.0, 3.0, 'pimpl')
-    draw_straight_arrow(ax, 5.0, 2.0, 5.0, 1.2, 'owns', '#4472C4')
-    draw_straight_arrow(ax, 5.8, 1.2, 6.2, 1.2, 'has KF', '#4472C4')
-    draw_arrow(ax, 5.0, 1.2, 8.3, 1.2, 'linearAssignment →', '#4472C4')
-    draw_arrow(ax, 8.3, 2.0, 8.3, 3.6, 'wraps', '#4472C4')
-    draw_arrow(ax, 7.0, 4.0, 5.0, 4.0, '', '#4472C4')
-
-    save_fig("architecture.svg", fig)
-
-
-# ================================================================
-# 2. ByteTrack 5 阶段算法流程图
+# 1. ByteTrack 5 阶段算法流程图
 # ================================================================
 
 def draw_bytetrack_flow():
@@ -267,7 +209,7 @@ def draw_bytetrack_flow():
 
 
 # ================================================================
-# 3. STrack 状态机
+# 2. STrack 状态机
 # ================================================================
 
 def draw_strack_sm():
@@ -317,7 +259,7 @@ def draw_strack_sm():
 
 
 # ================================================================
-# 4. 关联阶段细节
+# 3. 关联阶段细节
 # ================================================================
 
 def draw_association_detail():
@@ -371,7 +313,7 @@ def draw_association_detail():
 
 
 # ================================================================
-# 5. 卡尔曼滤波器
+# 4. 卡尔曼滤波器
 # ================================================================
 
 def draw_kalman_filter():
@@ -433,7 +375,7 @@ def draw_kalman_filter():
 
 
 # ================================================================
-# 6. IoU 距离计算
+# 5. IoU 距离计算
 # ================================================================
 
 def draw_iou_distance():
@@ -475,7 +417,7 @@ def draw_iou_distance():
 
 
 # ================================================================
-# 7. 去重策略
+# 6. 去重策略
 # ================================================================
 
 def draw_remove_duplicate():
@@ -523,7 +465,6 @@ def main():
     print(f"输出目录: {BASE}")
     print("=" * 60)
 
-    draw_architecture()
     draw_bytetrack_flow()
     draw_strack_sm()
     draw_association_detail()
