@@ -379,14 +379,16 @@ std::vector<STrackPtr> BoostTrackTracker::update(const std::vector<Object>& obje
             const Rect& track = trackers_[i]->getObject().rect;
             for (size_t j = 0; j < det_stracks.size(); ++j)
             {
-                // Tracklet-confidence-gated fusion: a pair whose boxes barely
-                // overlap contributes nothing beyond the plain IoU.
+                // Tracklet-confidence-gated fusion: when IoU is below threshold
+                // the confidence-dependent terms (iou-boost, shape) are zeroed,
+                // but the Mahalanobis term is still added for all pairs
+                // (matching the original BoostTrack association).
+                float confidence =
+                    track_confidence[i] * det_stracks[j]->getObject().prob;
                 if (iou[i][j] < iou_threshold)
                 {
-                    continue;
+                    confidence = 0.0f;
                 }
-                const float confidence =
-                    track_confidence[i] * det_stracks[j]->getObject().prob;
                 similarity[i][j] += kLambdaIou * confidence * iou[i][j];
                 similarity[i][j] += kLambdaMhd * mahalanobis[i][j];
                 similarity[i][j] += kLambdaShape * confidence *

@@ -164,13 +164,16 @@ std::vector<STrackPtr> DeepSortTracker::update(const std::vector<Object>& object
         }
     }
 
-    // Unmatched tracks -> lost pool.
+    // Unmatched tracks -> lost pool. Only confirmed (activated) tracks enter
+    // the lost pool; unconfirmed tracks that never matched are dropped,
+    // matching original DeepSORT where tentative tracks are deleted after a
+    // miss (prevents spurious detections from re-using the same ID).
     for (size_t i = 0; i < strack_pool.size(); ++i)
     {
         if (track_done[i])
             continue;
         const auto track = strack_pool[i];
-        if (track->getSTrackState() == STrackState::Tracked)
+        if (track->getSTrackState() == STrackState::Tracked && track->isActivated())
         {
             track->markAsLost();
             current_lost_stracks.push_back(track);
